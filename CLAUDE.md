@@ -16,7 +16,7 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 
 | Element | Zweck |
 | --- | --- |
-| `<reise-spiele>` | Spiele für zwei an einem Handy: Ô Ăn Quan, Quiz-Duell, Memory, Gesprächskarten |
+| `<reise-spiele>` | Spiele für zwei an einem Handy: Quizduell (Hauptspiel, siehe unten), Ô Ăn Quan, Memory, Gesprächskarten |
 | `<reise-fotopass>` | Hauptansicht des Fotopasses: Stempelsammlung, Aufgaben von heute, alle Orte mit Fotos, Zitaten und Notizen. Attribut `ort="hanoi"` klappt einen Ort auf und springt hin |
 | `<reise-foto-heute>` | Aufgaben von heute als Kacheln für die Startseite, vor der Reise ein Ausblick, danach das fertige Buch |
 | `<reise-buch>` | Reisebuch zum Blättern, Ausgabe als PDF. Öffnen mit `REISE_FOTOBUCH.zeigeBuch()` |
@@ -99,16 +99,38 @@ Vorne steht, was jeden Tag gebraucht wird oder besonders Freude macht. Einmalige
 
 **Nach jeder Änderung an einer App-Datei `node offline.cjs` und `node test.cjs` ausführen**, sonst stimmen die Prüfsummen nicht.
 
-## Quizduell neu, eigene Claude-Sitzung (19.12.)
+## Quizduell
 
-Wunsch des Nutzers: Das Quizduell wird das **Hauptspiel**, mit einem Bild zu jeder Frage, mehreren Spielarten und einer kurzen Geschichte nach jeder Antwort. Das baut eine eigene Claude-Sitzung, nur in diesen Dateien:
+Das Hauptspiel der App: 178 Fragen in sieben Themen, zu jeder ein Bild und nach jeder Antwort eine kurze Geschichte. `<reise-quiz>` läuft im Vollbild in `<reise-spiele>`.
 
-- `claude/quiz-fragen.js`: Fragen mit festen IDs, Themen, Auswahl und Punktewertung als reine Funktionen
-- `claude/quiz-bilder.js`: eigene Zeichnungen und die Landkarte
-- `claude/quiz.js`: Oberfläche `<reise-quiz>`
-- `claude/module.js`: nur der Einstieg im Spielemenü. `app.js`, `ui.js`, `style.css` und `index.html` bleiben unberührt.
+| Datei | Inhalt | Laden |
+| --- | --- | --- |
+| `claude/quiz-fragen.js` | Fragen, Auswahl und Wertung, reine Funktionen ohne DOM (`REISE_QUIZ`) | in `index.html` **vor** `claude/module.js` |
+| `claude/quiz-bilder.js` | 131 eigene Zeichnungen, Landkarte aus Natural Earth, Tonkurven (`REISE_QUIZ_BILDER`) | bei Bedarf über `REISE_MODULE.quizLaden()` |
+| `claude/quiz.js` | Oberfläche `<reise-quiz>` | ebenso |
+| `claude/quiz.test.cjs` | Prüfung, `node claude/quiz.test.cjs` nach jeder Änderung an den drei Dateien | wird nicht ausgeliefert |
 
-**ChatGPT, bitte für das Spiel auf zwei Handys keine eigenen Quizfragen schreiben**, sondern diese Fragen und die Wertung verwenden. Verbindung und Kopplung bleiben ganz bei dir. Die Schnittstelle steht hier, sobald das Modul eingecheckt ist.
+Fragearten (`t`): `wahl`, `bilder`, `nah` (Suchbild), `ton` (Hörfrage, im Gerät erzeugt), `stimmts`, `zahl` (Schätzen), `karte` (Nadel setzen), `folge` (Reihenfolge). Das Format steht am Anfang von `quiz-fragen.js`. **IDs nie ändern**, daran hängen die „Fundstücke“. Gespeichert wird unter `reise:claude:v1:quiz:*`: `gesehen`, `siege`, `lauf` (unterbrochenes Duell), `beginnt`.
+
+Zurück-Taste: `lotusBack` findet den Dialog in `<reise-spiele>` und ruft `close()`. Das Quiz geht damit erst Schritt für Schritt zurück und schließt sich auf der Startseite. Bitte diesen Aufruf so lassen.
+
+### Für das Spiel auf zwei Handys (ChatGPT)
+
+`REISE_MODULE.test.FRAGEN` liefert jetzt die neuen Fragen im alten Format, dazu an Stelle 5 die id: `[Frage, richtig, falsch, falsch, Geschichte, id]`. In `duo-games.js` läuft also alles unverändert weiter. Die Reihenfolge ist auf beiden Handys gleich, solange beide dieselbe App-Version haben.
+
+**Bitte noch das Bild ergänzen**, das ist dem Nutzer wichtig. Vor dem Anzeigen einmal `await REISE_MODULE.quizLaden()`, dann in `quiz()` über die Frage:
+
+```js
+'<div class="bild">' + REISE_QUIZ_BILDER.html(REISE_QUIZ.frage(q[5]).b) + '</div>'
+// .bild{border-radius:12px;overflow:hidden;aspect-ratio:320/200;max-height:30dvh} .bild .szene{display:block;width:100%;height:100%;object-fit:cover}
+```
+
+Wenn du auch die anderen Fragearten online anbieten willst:
+
+- `REISE_QUIZ.themenWahl(gespielt, zufall)` und `REISE_QUIZ.runde(thema, { gesehen, tabu, zufall, ohneTon })` wählen Themen und drei Frage-ids. Mit `zufall = REISE_QUIZ.saatZufall(saat)` ziehen beide Handys dasselbe, es reicht also, die Saat oder die ids zu übertragen.
+- `REISE_QUIZ.gemeinsam(q)`: Beide antworten unabhängig, ideal für zwei Geräte. `REISE_QUIZ.werte(q, [tipp0, tipp1])` gibt `{ punkte, abstand, voll }` zurück. Ein Tipp ist bei `stimmts` ein Wahrheitswert, bei `zahl` eine Zahl, bei `karte` `[lon, lat]`.
+- `REISE_QUIZ.punkteEinzel(q, versuch, stufe)` für Einzelfragen, `REISE_QUIZ.finale(...)` und `REISE_QUIZ.werteFinale(q, tipps, einsatz, stand)` für die Schlussfrage.
+- Karte: `REISE_QUIZ_BILDER.karte({ mehr })`, Umrechnung mit `ort(lon, lat)` und `zurueck(x, y)`.
 
 ## Hinweise an ChatGPT
 

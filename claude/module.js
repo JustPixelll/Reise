@@ -397,7 +397,8 @@
   }
 
   /* ---------- Quizfragen ---------- [Frage, richtige Antwort, falsch, falsch, Erklärung] */
-  const FRAGEN = [
+  /* Mit claude/quiz-fragen.js kommen die Fragen von dort. Diese Liste ist nur der Rückfall. */
+  const FRAGEN = window.REISE_QUIZ ? window.REISE_QUIZ.einfach : [
     ['Was bedeutet der Name Hà Nội?', 'Innerhalb der Flüsse', 'Stadt der Laternen', 'Goldener Hafen', 'Hà heißt Fluss, Nội heißt innen. Die Stadt liegt in einer Schleife des Roten Flusses.'],
     ['Wie viele Töne hat das Vietnamesische im Norden?', 'Sechs', 'Vier', 'Neun', 'Ma kann je nach Ton Geist, Mutter, aber, Grab, Pferd oder Reissetzling heißen.'],
     ['Was sitzt auf einem Hanoier Eierkaffee?', 'Aufgeschlagenes Eigelb mit Zucker und Milch', 'Ein pochiertes Ei', 'Eischnee mit Salz', 'Entstanden ist er aus Mangel an frischer Milch.'],
@@ -469,6 +470,21 @@
     ]
   };
 
+  /* ---------- Quizduell nachladen ---------- liegt neben dieser Datei in claude/ */
+  const HIER = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '';
+  let quizBereit = null;
+  const ladeQuiz = () => {
+    if (!quizBereit) {
+      quizBereit = (window.REISE_QUIZ ? [] : ['quiz-fragen.js']).concat('quiz-bilder.js', 'quiz.js').reduce((p, n) => p.then(() => new Promise((ok, nein) => {
+        const s = document.createElement('script');
+        s.src = new URL(n, HIER).href; s.onload = ok; s.onerror = nein;
+        document.head.append(s);
+      })), Promise.resolve());
+      quizBereit.catch(() => { quizBereit = null; });
+    }
+    return quizBereit;
+  };
+
   /* ---------- <reise-spiele> ---------- */
 
   class Spiele extends Basis {
@@ -476,6 +492,8 @@
       .buehne{padding:4px 0 12px;max-width:620px;margin:0 auto}
       .haupt{display:block;width:100%;background:var(--petrol);color:#fff;border-radius:8px;overflow:hidden;margin:14px 0 6px}
       .haupt .szene{display:block;background:#e9dfc8;padding:18px 14px 12px}
+      dialog.ganz{position:fixed;inset:0;width:100%;height:100%;border-radius:0;overflow:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 18px 0}
+      .haupt .mosaik{display:grid;grid-template-columns:repeat(3,1fr)}.haupt .mosaik span{padding:12px 20%}
       .haupt .worte{display:block;padding:16px 18px 20px}
       .haupt strong{display:block;font:400 27px/1.15 var(--titel)}
       .haupt .worte span{display:block;margin-top:6px;color:#dbe6e0}
@@ -551,12 +569,14 @@
     menue() {
       this.lauf = null;
       const zeile = (id, motiv, titel, text) => '<li><button data-spiel="' + id + '">' + bildSvg(motiv) + '<span><strong>' + titel + '</strong><span>' + text + '</span></span></button></li>';
-      this.male('<button class="haupt" data-spiel="oaq"><span class="szene">' + this.brettBild() + '</span><span class="worte"><strong>Ô Ăn Quan</strong><span>Das alte Kieselspiel der vietnamesischen Dörfer. Zu zweit oder gegen den Mandarin, etwa 15 Minuten.</span></span></button>' +
+      const feld = (farbe, motiv) => '<span style="background:' + farbe + '">' + bildSvg(motiv) + '</span>';
+      this.male('<button class="haupt" data-spiel="quiz"><span class="mosaik">' + feld('#f2d79c', 'schildkroete') + feld('#cfe0d9', 'lampion') + feld('#e3a08c', 'elefant') + feld('#cfe0d9', 'schale') + feld('#e3a08c', 'angkor') + feld('#f2d79c', 'drachenfrucht') + '</span><span class="worte"><strong>Quizduell</strong><span>Kurioses, Köstliches und Königliches aus drei Ländern. Mit Bildern, Landkarte und Schätzfragen, ihr gegeneinander.</span></span></button>' +
         '<ul class="wahl">' +
-        zeile('quiz', 'lampion', 'Quizduell', 'Zehn Fragen, abwechselnd. Wer danebenliegt, schenkt dem anderen die Chance.') +
+        '<li><button data-spiel="oaq">' + this.brettBild().replace('0 0 324 96', '14 4 128 88') + '<span><strong>Ô Ăn Quan</strong><span>Das alte Kieselspiel der vietnamesischen Dörfer. Zu zweit oder gegen den Mandarin.</span></span></button></li>' +
         zeile('memory', 'hut', 'Paare finden', 'Sechzehn Holzschnitte von unterwegs. Zu jedem Paar gibt es eine kleine Geschichte.') +
         zeile('karten', 'phin', 'Gesprächskarten', 'Für lange Abende, kurze Flüge und den zweiten Kaffee.') + '</ul>');
-      this.beiKlick('[data-spiel]', el => { this[el.dataset.spiel](); this.nachOben(); });
+      this.beiKlick('[data-spiel]', el => { this[el.dataset.spiel](); if (el.dataset.spiel !== 'quiz') this.nachOben(); });
+      ladeQuiz().catch(() => { /* zweiter Versuch beim Öffnen */ });
     }
 
     brettBild() {
@@ -703,8 +723,24 @@
       return '<div class="stand">' + [0, 1].map(p => '<div class="lager s' + p + (dran === p ? ' dran' : '') + '"><b>' + esc(n[p]) + '</b><output>' + punkte[p] + '</output></div>').join('') + '</div>';
     }
 
-    /* Quizduell */
-    quiz() {
+    /* Quizduell: eigenes Modul im Vollbild, wird erst beim Öffnen geladen. Geht das schief, bleibt das einfache Quiz. */
+    async quiz() {
+      const platz = this.buehne.firstElementChild;
+      try { await ladeQuiz(); } catch { if (platz.isConnected) this.quizEinfach(); return; }
+      if (!platz.isConnected || this.$('dialog.ganz')) return;
+      const d = document.createElement('dialog'), q = document.createElement('reise-quiz');
+      d.className = 'ganz';
+      d.setAttribute('aria-label', 'Quizduell');
+      d.append(q);
+      this.wurzel.append(d);
+      /* Zurück-Taste und Esc gehen Schritt für Schritt: Fundstück, Duell, Startseite, Spieleauswahl */
+      d.close = () => { if (!q.zurueck()) HTMLDialogElement.prototype.close.call(d); };
+      d.addEventListener('cancel', e => { if (e.target === d) { e.preventDefault(); d.close(); } });
+      d.addEventListener('close', e => { if (e.target === d) d.remove(); });
+      q.addEventListener('reise:quiz-zu', () => HTMLDialogElement.prototype.close.call(d));
+      d.showModal();
+    }
+    quizEinfach() {
       let gesehen = store.get('quiz', []);
       let rest = FRAGEN.map((_, i) => i).filter(i => !gesehen.includes(i));
       if (rest.length < 10) { gesehen = []; rest = FRAGEN.map((_, i) => i); }
@@ -740,7 +776,7 @@
         this.beiKlick('.weiter button', () => {
           if (++l.nr < 10) { this.quizFrage(); return; }
           const [a, b] = l.punkte;
-          this.ergebnis('Quizduell', 'schildkroete', a === b ? 'Gleich klug' : n[a > b ? 0 : 1] + ' gewinnt', n[0] + ' ' + a + ', ' + n[1] + ' ' + b + (a + b >= 16 ? '. Ihr könntet hier Führungen geben.' : '. Wer verloren hat, sucht das nächste Café aus.'), () => this.quiz());
+          this.ergebnis('Quizduell', 'schildkroete', a === b ? 'Gleich klug' : n[a > b ? 0 : 1] + ' gewinnt', n[0] + ' ' + a + ', ' + n[1] + ' ' + b + (a + b >= 16 ? '. Ihr könntet hier Führungen geben.' : '. Wer verloren hat, sucht das nächste Café aus.'), () => this.quizEinfach());
         });
         this.$('.weiter button').focus({ preventScroll: true });
       });
@@ -1083,5 +1119,7 @@
   for (const [name, klasse] of [['reise-spiele', Spiele], ['reise-sprache', Sprache], ['reise-post', Post]]) {
     if (!customElements.get(name)) customElements.define(name, klasse);
   }
-  window.REISE_MODULE = { version: 2, intern: { Basis, BASIS, ORTE, MOTIVE, INK, store, esc, ruhig, warte, tagHeute, datumLang, datumKurz, privat, namen, hatNamen, bild, bildSvg, stempel }, orte: ORTE.map(o => o.id), motiv: bildSvg, test: { oaqStart, oaqZug, oaqZuege, oaqDenke, FRAGEN, KARTEN, MOTIVE } };
+  window.REISE_MODULE = { version: 3, intern: { Basis, BASIS, ORTE, MOTIVE, INK, ZURUECK, store, esc, mische, ruhig, warte, tagHeute, datumLang, datumKurz, privat, namen, hatNamen, bild, bildSvg, stempel }, orte: ORTE.map(o => o.id), motiv: bildSvg, quizLaden: ladeQuiz,
+    /* FRAGEN: einfache Auswahlfragen aus dem Quizduell, gleiches Format wie früher, dazu an Stelle 5 die id */
+    test: { oaqStart, oaqZug, oaqZuege, oaqDenke, FRAGEN, KARTEN, MOTIVE } };
 })();
