@@ -177,7 +177,7 @@ function more(){
  const c=country(stop());
  return pageIntro('Reisehelfer','Mehr')+clockPanel()+
  `<h2 class="group">Jeden Tag praktisch</h2>`+tiles([['weather:'+stop(),'Wetter','cloud'],['speech:'+c,'Sprachkarten','chat'],['money:'+c,'Währung','money'],trip&&['hotel:'+stop(),'Hotel & Taxi','taxi'],['sos','Notfallhilfe','shield'],['saved','Merkliste','mark']])+
- `<h2 class="group">Für schöne Stunden</h2>`+tiles([has('spiele')&&['spiele','Spiele für zwei','game'],trip&&['letters','Reisepost','mail'],has('fotopass')&&['buch','Reisebuch','book'],['nav:discover','Ideen vor Ort','compass']])+
+ `<h2 class="group">Für schöne Stunden</h2>`+tiles([has('spiele')&&['spiele','Spiele für zwei','game'],has('kurs')&&['kurs:'+c,'Sprachkurs für den Flug','chat'],trip&&['letters','Reisepost','mail'],has('fotopass')&&['buch','Reisebuch','book'],['nav:discover','Ideen vor Ort','compass']])+
  `<h2 class="group">Einmal erledigen</h2>`+rows([['pack','Vor dem Abflug: Internet, eSIM, Unterlagen','bag'],['entry','Einreise nach Vietnam, Kambodscha und Laos','pass'],trip&&['flights','Flüge & Transfers','plane'],['export','Notizen als Text sichern','download'],['install',inAndroid?'App ohne Internet nutzen':'App offline nutzen und installieren','info'],['about','Datenschutz & Quellen','info'],window.LOTUS_GIFT&&(trip?['lock','Reise sperren','lock']:['unlock','Geschenk öffnen','gift'])])+
  (trip?`<p>${link(trip.url,'Originalplan bei Wetu','globe','textBtn')}</p>`:'');
 }
@@ -227,10 +227,10 @@ function about(){
  <p>Programm und Abholungen bei der Reiseleitung bestätigen. Quellen findet ihr beim jeweiligen Ort, Wetterbericht und Notfallkontakt. Die Illustrationen sind künstlerische Ansichten.</p>
  <p>Schriften unter SIL Open Font License 1.1 · DM Sans und Fraunces. ${link('https://open-meteo.com/','Open-Meteo','','source')} · ${link('https://www.exchangerate-api.com/','ExchangeRate-API','','source')}</p>`);
 }
-function component(k,arg){
+function component(k,arg,ansicht=''){
  const tag='reise-'+k;
  const title=({spiele:'Spiele für zwei',sprache:'Sprachführer',post:'Reisepost'})[k];
- popup(title,`<${tag} ${k==='sprache'?`land="${arg}"`:arg?`nur="${arg}"`:''}></${tag}>${k==='sprache'?'<p class="muted">Aussprache nur angenähert. Die Übersetzungen sind nicht für medizinische Entscheidungen geprüft.</p>':''}`,true);
+ popup(title,`<${tag} ${k==='sprache'?`land="${arg}" ansicht="${ansicht}"`:arg?`nur="${arg}"`:''}></${tag}>${k==='sprache'?'<p class="muted">Aussprache nur angenähert. Die Übersetzungen sind nicht für medizinische Entscheidungen geprüft.</p>':''}`,true);
 }
 function letter(i=day){
  const text= trip.letters[i];
@@ -302,6 +302,7 @@ function go(cmd){
   case 'gps':gps();break;
   case 'helpWords':popup('Hilfe vorzeigen',phraseCards(b,true)+action('sos:'+b,'Notfallnummern','shield'));break;
   case 'speech':speech(b);break;
+  case 'kurs':component('sprache',b,'kurs');break;
   case 'phrase':largePhrase(b,x,y);break;
   case 'pack':pack();break;
   case 'entry':entry();break;

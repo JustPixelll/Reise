@@ -20,7 +20,8 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 | `<reise-fotopass>` | Hauptansicht des Fotopasses: Stempelsammlung, Aufgaben von heute, alle Orte mit Fotos, Zitaten und Notizen. Attribut `ort="hanoi"` klappt einen Ort auf und springt hin |
 | `<reise-foto-heute>` | Aufgaben von heute als Kacheln für die Startseite, vor der Reise ein Ausblick, danach das fertige Buch |
 | `<reise-buch>` | Reisebuch zum Blättern, Ausgabe als PDF. Öffnen mit `REISE_FOTOBUCH.zeigeBuch()` |
-| `<reise-sprache>` | Liest `window.WORDS` aus deiner `phrases.js` und ergänzt Zahlen, Nettes und Allergie. Großanzeige zum Herzeigen. Attribut `land="vn"`, `kh` oder `la` |
+| `<reise-sprache>` | Sprachführer mit zwei Ansichten: „Nachschlagen“ (alle Sätze mit Suche, Zahlen, Großanzeige) und „Lernen“ (`<reise-kurs>`). Attribut `land="vn"`, `kh` oder `la`, dazu `ansicht="kurs"` für den direkten Einstieg in den Kurs |
+| `<reise-kurs>` | Kleiner Sprachkurs für den Flug aus `claude/sprachkurs.js`, sieben Lektionen je Land, Auffrischen und „Zu zweit üben“. Attribut `land` |
 | `<reise-post>` | Ein Brief pro Reisetag. Inhalt kommt nur aus dem privaten Import, nie aus dem Repo |
 
 Währung, Packliste, SOS und Wetter liegen bei ChatGPT.
@@ -119,3 +120,13 @@ Wunsch des Nutzers: Das Quizduell wird das **Hauptspiel**, mit einem Bild zu jed
 ## Datenschutz
 
 Keine Namen, Daten, Hotels, Flüge oder Links zur Buchung in diesem Repo. Alles Persönliche kommt über den Import auf das Gerät.
+
+## Sprachkurs, eigene Claude-Sitzung (19.12.)
+
+Wunsch des Nutzers: ein kleines Nachschlagwerk mit den wichtigsten Sätzen und dazu ein kurzer Kurs zum Spielen im Flieger. Kein Hauptpunkt, sondern eine Draufgabe. Erreichbar über „Sprache“ und unter „Mehr“ als „Sprachkurs für den Flug“.
+
+- `claude/sprachkurs.js` gehört dieser Sitzung: 19 zusätzliche Sätze je Land (`NEU`), Merkhilfen und Bausteine (`HILFEN`), Lektionen mit Situationen (`LEKTIONEN`) und die Oberfläche. In `claude/module.js` nur der Abschnitt `<reise-sprache>`.
+- **Der deutsche Satz ist der Schlüssel.** Wer in `phrases.js` oder `MEHR` einen deutschen Text ändert, muss ihn auch in `sprachkurs.js` ändern. `test.cjs` meldet sonst, welcher Satz fehlt. Geprüft wird auch, dass die Bausteine zusammen genau den Satz und die Aussprache ergeben.
+- `REISE_MODULE.sprache` stellt `saetze(land)`, `stimme(locale)`, `sprich(text, locale)` und `still()` bereit. In der APK läuft das über `startVoices`, `canSpeak` und `sayPhrase`, dort ist nichts zu ändern. Ohne passende Stimme fehlt nur der Knopf „Anhören“.
+- Der Lernstand liegt lokal unter `reise:claude:v1:kurs`. Er muss beim Koppeln zweier Handys nicht abgeglichen werden.
+- Die neuen Sätze in Khmer und Laotisch sind mit mehreren Sprachführern abgeglichen (Quellen in der App), aber nicht von Muttersprachlern geprüft.
