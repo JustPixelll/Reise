@@ -292,3 +292,15 @@ dialog.wide .sheetBody>.muted{font-size:.92rem}
 .quiet .dayRow svg{flex:none;color:var(--teal)}
 .quiet .dayRow span{font-size:1rem}
 @media(max-width:600px){nav{grid-template-columns:.9fr 1.14fr 1.2fr 1.28fr .8fr}}
+
+/* Wetter im Titelbild, kompaktere Startseite */
+.air{position:absolute;top:16px;right:16px;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 15px;border-radius:99px;font-weight:700;color:#fff;background:rgba(6,43,45,.62);border:1px solid rgba(255,255,255,.4);z-index:1}
+.air svg{width:20px;height:20px}
+.topRow{margin-top:16px}
+@media(max-width:600px){
+ .hero{min-height:338px}.hero.short{min-height:300px}
+ .air{top:12px;right:12px}
+ .quickBtn{font-size:clamp(.74rem,3.25vw,.88rem)}
+}
+.quickBtn span{white-space:nowrap}
+@media(max-width:350px){.quickBtn{font-size:.69rem}}

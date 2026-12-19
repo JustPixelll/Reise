@@ -35,6 +35,8 @@
   /* Reserve für längere Aufenthalte */
   const MEHR_ZWEI = [['Ihr zwei, heute', 'Ein Bild von euch beiden, egal wo.', 'zwei'], ['Nur die Hände', 'Eure Hände und das, was sie gerade halten.', 'glaeser'], ['Von hinten', 'Ihr zwei von hinten, mit Blick auf etwas Schönes.', 'sonne']];
   const MEHR_BLICK = [['Kleinigkeit', 'Etwas, das kleiner ist als eure Hand.', 'lotus'], ['Darüber habt ihr gelacht', 'Eine Erklärung ist nicht nötig.', 'elefant'], ['Das zeigt ihr zuerst', 'Ein Bild, ohne lange nachzudenken.', 'bucht'], ['Das Geräusch des Tages', 'Fotografiert, was man hier hört.', 'lampion']];
+  const WEIHNACHTSMOND = ['Mond an Heiligabend', 'Heute Abend geht der Vollmond auf, so nah wie seit 2018 nicht mehr. Am schönsten knapp über dem Horizont, im Nordosten.', 'mond'];
+  const MOND_TAG = '2026-12-24';
   const SCHLUSS = ['Das letzte Bild', 'Kurz bevor es nach Hause geht.', 'lotus'];
   /* Welche Orts-Aufgabe an welchem Aufenthaltstag gefragt ist. Am Anreisetag bleibt es ruhig. */
   const VERTEILT = {
@@ -55,6 +57,7 @@
     const [art, rest, nr] = String(id || '').split(':');
     const fertig = (ort, kind, w) => w && { id, ort, art: kind, titel: w[0], text: w[1], motiv: w[2] };
     if (art === 'station' && ZWEI[rest]) return fertig(rest, 'zwei', POSE);
+    if (art === 'himmel') return ZWEI[rest] ? fertig(rest, 'blick', WEIHNACHTSMOND) : null;
     if (art === 'zwei') return ZWEI[rest] ? fertig(rest, 'zwei', aus(ZWEI[rest], MEHR_ZWEI, nr)) : null;
     if (art === 'blick') return BLICK[rest] ? fertig(rest, 'blick', nr === 'ende' ? SCHLUSS : aus(BLICK[rest], MEHR_BLICK, nr)) : null;
     if (art === 'aufgabe') {
@@ -90,7 +93,9 @@
     t.days.forEach(d => { anzahl[d.id] = (anzahl[d.id] || 0) + 1; });
     const liste = t.days.map((d, i) => {
       const k = lauf[d.id] = (lauf[d.id] ?? -1) + 1;
-      return { tag: plus(t.start, i), ort: d.id, titel: d.title || '', nr: i + 1, datum: plus(t.start, i), programm: programm(d), aufgaben: tagesliste(d.id, k, anzahl[d.id], i === t.days.length - 1) };
+      const tag = plus(t.start, i), aufgaben = tagesliste(d.id, k, anzahl[d.id], i === t.days.length - 1);
+      if (tag === MOND_TAG) aufgaben.splice(1, 0, aufgabe('himmel:' + d.id));
+      return { tag, ort: d.id, titel: d.title || '', nr: i + 1, datum: tag, programm: programm(d), aufgaben };
     });
     const bekannt = new Set(liste.map(d => d.tag));
     const erster = liste[0], letzter = liste[liste.length - 1];
@@ -376,9 +381,11 @@
       const um = (tag, zeit) => Date.parse(tag + 'T' + zeit + ':00+07:00');
       for (const d of tage()) {
         const offen = d.aufgaben.filter(a => !lager.bilder.some(b => b.auftrag === a.id));
-        if (!offen.length || !d.nr) continue;
-        liste.push({ zeit: um(d.tag, '09:00'), titel: 'Heute im Fotopass: ' + ortVon(d.ort).name, text: offen.map(a => a.titel).join(', ') + '.', ziel: 'foto' });
-        if (!lager.bilder.some(b => b.tag === d.tag)) liste.push({ zeit: um(d.tag, '18:30'), titel: 'Heute fehlt noch ein Foto', text: offen[0].titel + ': ' + offen[0].text, ziel: 'foto' });
+        if (!d.nr) continue;
+        if (offen.length) liste.push({ zeit: um(d.tag, '09:00'), titel: 'Heute im Fotopass: ' + ortVon(d.ort).name, text: offen.map(a => a.titel).join(', ') + '.', ziel: 'foto' });
+        const ohne = !lager.bilder.some(b => b.tag === d.tag), m = window.REISE_HELFER && window.REISE_HELFER.morgen(t, d.nr, null);
+        if (m) liste.push({ zeit: um(d.tag, '19:00'), titel: 'Morgen' + (m.start ? ' um ' + m.start[0] : '') + ': ' + (m.start ? m.start[1] : m.titel).slice(0, 90), text: (m.punkte.length ? m.punkte[0][1] : 'Wetter, Kleidung und Tipps für morgen.') + (ohne ? ' Und heute fehlt noch ein Foto.' : ''), ziel: 'foto' });
+        else if (ohne) liste.push({ zeit: um(d.tag, '19:00'), titel: 'Heute fehlt noch ein Foto', text: offen[0] ? offen[0].titel + ': ' + offen[0].text : 'Ein Bild für euer Reisebuch.', ziel: 'foto' });
       }
       liste.push({ zeit: um(plus(t.start, t.days.length), '17:00'), titel: 'Euer Reisebuch ist fertig', text: 'Fehlende Fotos nachreichen, blättern und als PDF teilen.', ziel: 'foto' });
     }
@@ -555,7 +562,8 @@
         '<button class="stern" aria-pressed="' + b.stern + '">' + STERN + '<span>Höhepunkt: groß ins Reisebuch</span></button>' +
         '<label class="feld">Löst die Aufgabe<select data-auftrag><option value="">Keine, einfach ein schönes Foto</option>' + frei.map(a => '<option value="' + a.id + '"' + (a.id === b.auftrag ? ' selected' : '') + '>' + esc(a.titel) + '</option>').join('') + '</select></label>' +
         '<label class="feld">Gehört zu<select data-tag>' + alle.map(x => '<option value="' + x.tag + '"' + (x.tag === b.tag ? ' selected' : '') + '>' + esc((x.datum ? datumKurz(x.datum) + ' ' : '') + ortVon(x.ort).name + (x.nr ? '' : ', ' + x.titel)) + '</option>').join('') + '</select></label>' +
-        '<button class="voll" data-zu>Fertig</button><button class="text" data-weg>Aus dem Fotopass nehmen</button></div>', 'einzel');
+        '<button class="voll" data-zu>Fertig</button>' + (window.REISE_FOTOBUCH.postkarte ? '<button class="leer" data-karte style="margin-top:10px">Als Postkarte verschicken</button>' : '') + '<button class="text" data-weg>Aus dem Fotopass nehmen</button></div>', 'einzel');
+      d.querySelector('[data-karte]')?.addEventListener('click', async () => { if (offen) await sichere(); window.REISE_FOTOBUCH.postkarte(id); });
       const img = d.querySelector('img');
       img.src = lager.klein(b);
       let url = '';
@@ -604,7 +612,7 @@
       const karte = (motiv, titel, text, knopf) => '<section class="heute"><div class="karte">' + bildSvg(motiv) + '<h2>' + titel + '</h2><p>' + text + '</p>' + knopf + '</div></section>';
       let html = '';
       if (!t) html = solo ? '' : karte('zwei', 'Fotopass', 'Foto-Aufgaben an sieben Orten. Zwei gelöste Aufgaben bringen einen Stempel, am Ende entsteht euer Reisebuch.', '<button class="voll rot" data-pass>Fotopass öffnen</button>');
-      else if (h < t.start) html = karte('zwei', 'Euer Fotopass', 'Ab ' + datumLang(t.start) + ' warten jeden Tag neue Foto-Aufgaben auf euch. Am Ende wird daraus ein Reisebuch.', (kann('erinnerungen') && !erinnernAn() ? '<button class="voll rot" data-erinnern>Jeden Tag daran erinnern</button>' : '') + (solo ? '' : '<button class="text" data-pass>Fotopass ansehen</button>'));
+      else if (h < t.start) html = karte('zwei', 'Euer Fotopass', 'Ab ' + datumLang(t.start) + ' warten jeden Tag neue Foto-Aufgaben auf euch. Am Ende wird daraus ein Reisebuch.', (kann('erinnerungen') && !erinnernAn() ? '<button class="voll rot" data-erinnern>Morgens und abends erinnern</button>' : '') + (solo ? '' : '<button class="text" data-pass>Fotopass ansehen</button>'));
       else if (h > plus(t.start, t.days.length - 1)) html = karte('lotus', 'Euer Reisebuch ist fertig', lager.bilder.length + ' Fotos aus ' + t.days.length + ' Tagen. Nachreichen könnt ihr jederzeit.', '<button class="voll rot" data-buch>Reisebuch ansehen</button>' + (solo ? '' : '<button class="text" data-pass>Zum Fotopass</button>'));
       else {
         const d = tage().find(x => x.tag === h), n = d.aufgaben.filter(a => zuAufgabe(a.id)).length;
@@ -643,7 +651,7 @@
       store.set('fotoGefragt', h);
       const neu = !tage().some(x => x.ort === d.ort && x.tag < h);
       const dlg = this.dialog('<h3>' + (neu ? 'Willkommen in ' + ortVon(d.ort).name : 'Heute im Fotopass') + '</h3><p>' + (neu ? 'Hier warten neue Aufgaben auf euch.' : 'Welche Aufgabe nehmt ihr euch zuerst vor?') + '</p>' + kacheln(d.aufgaben) +
-        (kann('erinnerungen') && !erinnernAn() ? '<button class="text spaeter" data-erinnern>Jeden Tag daran erinnern</button>' : '') + '<button class="text spaeter" data-zu>Später</button>');
+        (kann('erinnerungen') && !erinnernAn() ? '<button class="text spaeter" data-erinnern>Morgens und abends erinnern</button>' : '') + '<button class="text spaeter" data-zu>Später</button>');
       dlg.querySelector('[data-erinnern]')?.addEventListener('click', e => { schalteErinnerung(true); e.currentTarget.textContent = 'Erinnerungen sind eingeschaltet'; e.currentTarget.disabled = true; });
       this.belebe(dlg, () => { dlg.close(); zumFotopass(); });
     }
@@ -735,7 +743,7 @@
         '<div class="zwei knoepfe"><button class="voll rot" data-buch' + (n ? '' : ' disabled') + '>Reisebuch</button><label class="leer">Nachreichen<input class="sr" type="file" accept="image/*" multiple data-galerie="{}"></label></div>' +
         '<reise-foto-heute nackt></reise-foto-heute><h2>Eure Orte</h2>' + gruppen.map(ortHtml).join('') +
         '<section class="fuss"><h3>Zwei Handys, ein Fotopass</h3>' + (window.LotusDuo && window.LotusDuo.setup ? (window.LotusDuo.state()?.paired ? '<p>Beide Handys tragen zu diesem Fotopass bei.</p><button class="voll" data-duo>Verbindung ansehen</button>' : '<p>Koppelt eure Handys einmal, um den Fotopass zu teilen.</p><button class="voll" data-duo>Handys koppeln</button>') + '<p>Ohne Internet geht es auch mit einer Datei:</p>' : '<p>Ihr fotografiert beide? Schickt die Fotos vom einen Handy ans andere. Dort entsteht das gemeinsame Reisebuch.</p>') + '<div class="zwei"><button class="leer" data-aus' + (n || lager.zitate.length ? '' : ' disabled') + '>Verschicken</button><label class="leer">Übernehmen<input class="sr" type="file" accept=".zip,application/zip" data-ein></label></div>' +
-        (kann('erinnerungen') ? '<label class="schalter"><input type="checkbox" data-erinnern' + (erinnernAn() ? ' checked' : '') + '>Jeden Tag an die Aufgaben erinnern</label>' : '') + '</section>');
+        (kann('erinnerungen') ? '<label class="schalter"><input type="checkbox" data-erinnern' + (erinnernAn() ? ' checked' : '') + '>Morgens an die Aufgaben erinnern, abends an den nächsten Tag</label>' : '') + '</section>');
       this.belebe(this.buehne);
       this.beiKlick('[data-klapp]', el => {
         const id = el.dataset.klapp;
@@ -1466,16 +1474,26 @@
     if (!customElements.get(name)) customElements.define(name, klasse);
 
   let gast = null;
-  const einladen = sofort => {
-    if (!gast) { gast = document.createElement('reise-foto-einladung'); document.body.append(gast); }
-    return gast.einladen(sofort);
-  };
+  const einladen = sofort => gastgeber().einladen(sofort);
   /** Von der Android-Hülle nach dem Antippen einer Mitteilung. */
-  window.lotusZiel = z => z === 'buch' ? zeigeBuch() : einladen(true);
+  window.lotusZiel = z => {
+    if (z === 'buch') return zeigeBuch();
+    try {
+      if (z === 'treffpunkt') return go('treff'); // eslint-disable-line no-undef
+      if (window.REISE_HELFER && uhr7(Date.now()).slice(11, 13) >= '18' && window.REISE_HELFER.faellig() >= 0) return go('nav:home'); // eslint-disable-line no-undef
+    } catch { /* ohne Lotus */ }
+    return einladen(true);
+  };
+  const gastgeber = () => {
+    if (!gast) { gast = document.createElement('reise-foto-einladung'); document.body.append(gast); }
+    return gast;
+  };
 
   window.REISE_FOTOBUCH = { nimm, datei, inGalerie,
     daten: { liste, uebernimm, bild: async id => { await lager.lade(); return lager.gross(id); }, klein: async id => { await lager.lade(); return (lager.bilder.find(b => b.id === id) || {}).klein || null; } },
-    zeigeBuch, einladen, test: { aufgabe, tagesliste, stand, exifZeit, namensZeit, stuecke, plane, zeilen, pdf, packe, entpacke, tage, lager, bauePdf, material, zip, unzip, IDS: () => [...Object.keys(ZWEI).map(o => 'station:' + o), ...Object.entries(ZWEI).flatMap(([o, l]) => l.map((_, i) => 'zwei:' + o + ':' + i)), ...Object.entries(BLICK).flatMap(([o, l]) => l.map((_, i) => 'blick:' + o + ':' + i)), ...Object.keys(MOTIV_ORT).map(k => 'aufgabe:' + k)] } };
+    zeigeBuch, einladen, aufgabe: async id => { await lager.lade().catch(() => {}); const b = zuAufgabe(id); return b ? gastgeber().oeffne(b.id) : gastgeber().aufgabe(id, () => { try { go('nav:home'); } catch { /* ohne Lotus */ } }); }, // eslint-disable-line no-undef
+    intern: { lager, tage, reise, datei, foto, motivBild, stempelBild, absatz, umbruch, schrift, schriften, zeile, ortsbild, FARBE, TITEL },
+    test: { aufgabe, tagesliste, stand, exifZeit, namensZeit, stuecke, plane, zeilen, pdf, packe, entpacke, tage, lager, bauePdf, material, zip, unzip, IDS: () => [...Object.keys(ZWEI).map(o => 'station:' + o), ...Object.entries(ZWEI).flatMap(([o, l]) => l.map((_, i) => 'zwei:' + o + ':' + i)), ...Object.entries(BLICK).flatMap(([o, l]) => l.map((_, i) => 'blick:' + o + ':' + i)), ...Object.keys(MOTIV_ORT).map(k => 'aufgabe:' + k)] } };
 
   if (typeof document !== 'undefined' && document.addEventListener) {
     const schau = () => setTimeout(() => { if (!document.hidden) einladen(false); }, 2500);

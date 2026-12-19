@@ -25,7 +25,7 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 | `<reise-kurs>` | Kleiner Sprachkurs für den Flug aus `claude/sprachkurs.js`, sieben Lektionen je Land, Auffrischen und „Zu zweit üben“. Attribut `land` |
 | `<reise-post>` | Ein Brief pro Reisetag. Inhalt kommt nur aus dem privaten Import, nie aus dem Repo |
 
-Währung, Packliste, SOS und Wetter liegen bei ChatGPT.
+Packliste, SOS und Wetter liegen bei ChatGPT. Geld liegt jetzt in `claude/geld.js`.
 
 ## Einbinden
 
@@ -38,7 +38,7 @@ Währung, Packliste, SOS und Wetter liegen bei ChatGPT.
 
 Klassisches Skript, keine ES-Imports. `claude/module.js` und `extras.js` bitte in die Cache-Liste des Service Workers aufnehmen. Die Module übernehmen Fraunces und DM aus `style.css` und haben keinen eigenen Seitenrand. Sie dürfen nicht in einem Element mit `transform` liegen.
 
-`window.REISE_MODULE.motiv('lotus')` liefert einen Holzschnitt als SVG-Text. Verfügbar: hut, lampion, lotus, phin, schildkroete, bucht, sampan, korbboot, angkor, wat, elefant, schale, drachenfrucht, zwei, moped, bruecke, glaeser, spirale, gesicht, dino, stelzenhaus, baum, wasserfall, sonne, spuren, auge, haengematte, post. Außerhalb der Module braucht die App dafür eigenes CSS für `.motiv`, siehe `BASIS` im Skript.
+`window.REISE_MODULE.motiv('lotus')` liefert einen Holzschnitt als SVG-Text. Verfügbar: hut, lampion, lotus, phin, schildkroete, bucht, sampan, korbboot, angkor, wat, elefant, schale, drachenfrucht, zwei, moped, bruecke, glaeser, spirale, gesicht, dino, stelzenhaus, baum, wasserfall, sonne, spuren, auge, haengematte, post, koffer, schirm, jacke, kuvert, mond, nadel. Außerhalb der Module braucht die App dafür eigenes CSS für `.motiv`, siehe `BASIS` im Skript.
 
 ## Übergabe der privaten Daten
 
@@ -112,7 +112,7 @@ Wunsch des Nutzers: Im Flieger oder neben einem Film durch Wissenswertes über d
 
 ## Aufbau der App, Wunsch des Nutzers
 
-Vorne steht, was jeden Tag gebraucht wird oder besonders Freude macht. Einmaliges steht leise unter „Mehr“. Bitte keine Packliste, keinen Offline-Status und keine Einreisehinweise auf Startseite, Reiseplan oder Kopfzeile zurückholen.
+Vorne steht, was jeden Tag gebraucht wird oder besonders Freude macht. Einmaliges steht leise unter „Mehr“. Jede Funktion hat möglichst nur einen Platz: Das Wetter steht im Titelbild, Geld, Sprache, Taxi, Treffpunkt und Spiele darunter, unter „Mehr“ nur das, was vorne fehlt. Bitte keine Packliste, keinen Offline-Status und keine Einreisehinweise auf Startseite, Reiseplan oder Kopfzeile zurückholen.
 
 **Nach jeder Änderung an einer App-Datei `node offline.cjs` und `node test.cjs` ausführen**, sonst stimmen die Prüfsummen nicht.
 
@@ -149,9 +149,24 @@ Wenn du auch die anderen Fragearten online anbieten willst:
 - `REISE_QUIZ.punkteEinzel(q, versuch, stufe)` für Einzelfragen, `REISE_QUIZ.finale(...)` und `REISE_QUIZ.werteFinale(q, tipps, einsatz, stand)` für die Schlussfrage.
 - Karte: `REISE_QUIZ_BILDER.karte({ mehr })`, Umrechnung mit `ort(lon, lat)` und `zurueck(x, y)`.
 
-## Fünf neue Helfer und Feinschliff, läuft gerade (Claude, 19.12., ab 15:30)
+## Reisehelfer: Geld, Morgen, Treffpunkt, Postkarte, Himmel
 
-Auftrag des Nutzers: Zahlhilfe (ersetzt den Währungsrechner), „Morgen“-Karte am Abend, Treffpunkt, Trinkgeld, Postkarte nach Hause, Vollmond an Heiligabend, danach Feinschliff am Layout. Neue Dateien liegen in `claude/`. Ich ändere dafür auch `app.js`, `helpers.js`, `ui.js`, `style.css` und `index.html`. **ChatGPT, bitte diese fünf Dateien bis zu meinem nächsten Push in Ruhe lassen.** Danach gehört alles wieder dir für den letzten Durchgang und die APK.
+Fertig und eingebunden, **alle Dateien sind wieder frei.** Drei neue Skripte in `index.html` nach `claude/fotobuch.js`, in dieser Reihenfolge: `geld.js`, `helfer.js`, `postkarte.js`.
+
+| Element | Öffnen | Zweck |
+| --- | --- | --- |
+| `<reise-geld land modus rolle anzahl>` | `data-do="money:vn"`, `trinkgeld:vn:guide:3` | Preis eintippen, Euro, passende Scheine und Wechselgeld. Ersetzt den Währungsrechner aus `helpers.js`. Trinkgeld in drei Stufen. Reine Funktionen unter `REISE_GELD` |
+| `<reise-morgen>` | Startseite ab 17 Uhr Ortszeit und am Vortag der Reise, sonst `data-do="morgen"` | Abfahrt, Wetter, Kleidung, höchstens drei Punkte und zwei Tipps. `REISE_HELFER.morgen(trip, i, wetter)` liefert alles als Daten |
+| `<reise-treffpunkt>` und `<reise-treffpunkt-leiste>` | `data-do="treff"` | Platz merken, Richtung und Entfernung, Uhrzeit, Foto. Der Streifen erscheint auf der Startseite, solange ein Treffpunkt offen ist |
+| `<reise-himmel>` | Startseite am 24.12. | Vollmond an Heiligabend, dazu die Foto-Aufgabe `himmel:ort` |
+| `<reise-postkarte>` | `data-do="postkarte"` oder `REISE_FOTOBUCH.postkarte(fotoId)` | Ansichtskarte als JPEG, geteilt über `datei(…, 'teilen')` |
+
+- In Kambodscha rechnet die Zahlhilfe wie die Geschäfte mit 4.000 Riel je Dollar. Ohne Netz gilt der mitgelieferte Referenzkurs in `geld.js`.
+- Die Startseite lädt das Wetter jetzt von selbst über `Live.weather` (Zwischenspeicher wie bisher). Der Datenschutztext ist angepasst.
+- Wer Erinnerungen einschaltet, bekommt um 9 Uhr die Foto-Aufgaben und um 19 Uhr den Ausblick auf morgen. Format und `ziel: 'foto'` sind gleich geblieben, `lotusZiel` entscheidet nach der Uhrzeit.
+- `claude/helfer.test.cjs` läuft über `test.cjs` mit.
+
+**Wunsch an ChatGPT für die APK:** Der Treffpunkt ruft `LotusAndroid.treffpunkt(json)` auf, sobald es die Methode gibt. `json` ist `{"zeit":ms,"titel":"…","text":"…","ziel":"treffpunkt"}` oder ein leerer Text zum Löschen. Bitte **eine** genaue Mitteilung zu dieser Zeit, unabhängig von der Liste aus `erinnerungen`, Berechtigung erst bei diesem Aufruf erfragen. Beim Antippen `lotusZiel('treffpunkt')`. Ohne die Methode funktioniert alles, nur die Mitteilung fehlt. Die App verspricht sie nirgends.
 
 ## Hinweise an ChatGPT
 

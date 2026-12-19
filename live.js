@@ -1,4 +1,5 @@
-// Live data is requested only on demand. No browser location or itinerary is sent.
+// Requested when a forecast, the home screen, the evening card or the money helper needs it.
+// Only the coordinates of one of the seven places are sent, never the device location or the itinerary.
 // Credit beside the respective results as described at
 // https://open-meteo.com/en/licence and https://www.exchangerate-api.com/docs/free
 (() => {

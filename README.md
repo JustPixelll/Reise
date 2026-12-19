@@ -11,13 +11,16 @@ Ein privater Geschenklink öffnet den Reiseplan auf dem Gerät. Manche Mobilbrow
 ## Funktionen
 
 - Sieben Ortsführer mit Illustrationen, Zeitfiltern, Merkliste und Quellen. Angegebene Dauer ohne Anfahrt.
-- Wetter, Sonnenzeiten und Regenwahrscheinlichkeit für den gewählten Ort, Euro-Umrechnung mit manueller Kursoption.
+- Wetter, Sonnenzeiten und Regenwahrscheinlichkeit für den gewählten Ort, die aktuelle Temperatur auch im Titelbild der Startseite.
+- Zahlhilfe für Đồng, Dollar, Riel und Kip: Preis eintippen, Eurobetrag, passende Scheine und Wechselgeld sehen, dazu Richtwerte für Trinkgeld. Rechnet ohne Netz mit einem mitgelieferten Referenzkurs oder einem eigenen Kurs.
+- Treffpunkt merken und mit Richtung, Entfernung und Uhrzeit zurückfinden. GPS erst nach dem Antippen, der Platz bleibt auf dem Gerät.
+- Postkarte aus eigenen Fotos mit Briefmarke und Ortsstempel, zum Teilen über die Apps des Handys.
 - Sprachkarten, Packliste, SOS-Kontakte, Standortanzeige nach Freigabe und österreichische Reisehinweise.
 - Fotopass als Hauptfunktion: jeden Tag drei bis fünf Foto-Aufgaben, Stempel und goldene Siegel, eigene Fotos, Zitate und Notizen. Daraus entsteht ein Reisebuch zum Blättern und als PDF. Zwei Handys lassen sich über eine ZIP-Datei zusammenführen.
 - Vier Spiele für zwei. Das Quizduell auf einem Handy bietet acht Fragearten. Die Online-Runden verwenden je zehn bebilderte Multiple-Choice-Fragen aus demselben Bestand.
 - Sprachkurs mit sieben kurzen Lektionen für jedes der drei Länder, Wiederholungen und Übungen zu zweit.
 - Fun Facts zum Durchwischen im Vollbild, mit Quellen, Merkliste und ruhiger Musik aus dem Gerät. Funktioniert ohne Netz.
-- Im Geschenkmodus zusätzlich Kalender, Tagesablauf, Taxi-Karten, Transfers, persönliche Briefe und ein Link zum Originalplan. Maßgeblich ist der Kalendertag in UTC+7. Alle Programmdaten bilden einen Planungsstand ab. Die App ruft keine Flugstatus- oder Buchungsänderungen ab.
+- Im Geschenkmodus zusätzlich eine Abendkarte mit Abfahrt, Wetter, Kleidung und Tipps für den nächsten Tag, Kalender, Tagesablauf, Taxi-Karten, Transfers, persönliche Briefe und ein Link zum Originalplan. Maßgeblich ist der Kalendertag in UTC+7. Alle Programmdaten bilden einen Planungsstand ab. Die App ruft keine Flugstatus- oder Buchungsänderungen ab.
 
 ## Lokal starten und prüfen
 
@@ -51,9 +54,9 @@ Die private JSON-Datei enthält start (ISO-Tag), name (zwei Vornamen, getrennt d
 
 ## Datenschutz und Grenzen
 
-Wer den vollständigen Link hat, kann den Reiseplan öffnen. Der Browser speichert den Schlüssel nach erfolgreicher Entschlüsselung lokal. „Reise sperren“ entfernt diesen Zugang. Selbst angelegte Einträge und Bilder bleiben im Browserspeicher. Gerätesperre verwenden und wichtige Erinnerungen separat sichern. Es gibt keine automatische Synchronisierung. Das Löschen von Website-Daten entfernt auch die lokalen Einträge.
+Wer den vollständigen Link hat, kann den Reiseplan öffnen. Der Browser speichert den Schlüssel nach erfolgreicher Entschlüsselung lokal. „Reise sperren“ entfernt diesen Zugang. Selbst angelegte Einträge und Bilder bleiben im Browserspeicher. Gerätesperre verwenden und wichtige Erinnerungen separat sichern. Ohne gekoppelte Handys gibt es keine Synchronisierung. Das Löschen von Website-Daten entfernt auch die lokalen Einträge.
 
-Die App lädt keine Schriftarten oder Bibliotheken von Drittanbietern. Wetter und Kurse werden auf Anforderung über [Open-Meteo](https://open-meteo.com/) unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) und [ExchangeRate-API](https://www.exchangerate-api.com/) abgerufen. Bei Ausfall wird, sofern vorhanden, der letzte Stand gekennzeichnet angezeigt. Eingetippte Geldbeträge bleiben lokal. Kartenlinks, Standortfreigabe und Telefonate werden durch die Nutzenden ausgelöst. Die Sprachausgabe ist vom Gerät und den verfügbaren Stimmen abhängig.
+Die App lädt keine Schriftarten oder Bibliotheken von Drittanbietern. Das Wetter für Startseite, Abendkarte und Wetterbericht sowie die Kurse der Zahlhilfe werden über [Open-Meteo](https://open-meteo.com/) unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) und [ExchangeRate-API](https://www.exchangerate-api.com/) abgerufen. Bei Ausfall wird, sofern vorhanden, der letzte Stand gekennzeichnet angezeigt. Eingetippte Geldbeträge bleiben lokal. Kartenlinks, Standortfreigabe und Telefonate werden durch die Nutzenden ausgelöst. Die Sprachausgabe ist vom Gerät und den verfügbaren Stimmen abhängig.
 
 Reisehinweise und Notrufnummern haben einen ausgewiesenen Stand. Bei Änderungen die verlinkten Behördenquellen erneut prüfen. Die Umschriften sind Näherungen. Die zusätzlichen Übersetzungen in Khmer und Lao wurden nicht muttersprachlich geprüft.
 

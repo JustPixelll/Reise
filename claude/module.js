@@ -234,7 +234,7 @@
   const BASIS = `
     :host{--papier:#fbfaf6;--petrol:#103f40;--rot:#b7472c;--gelb:#e2a93a;--gruen:#6f9a7c;--rosa:#e3a08c;--kohle:#241f1b;--leise:#6b625a;--linie:#ded8cb;
       display:block;color:var(--kohle);background:var(--papier);--titel:Fraunces,Georgia,"Times New Roman",serif;--lauf:DM,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font:400 17px/1.5 var(--lauf);letter-spacing:normal;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-    :host{scroll-margin-top:84px}:host([hidden]){display:none}
+    :host{scroll-margin-top:84px}:host([hidden]),[hidden]{display:none!important}
     *,*::before,*::after{box-sizing:border-box}
     h2,h3,h4,p,ul,ol,figure{margin:0;padding:0}
     ul,ol{list-style:none}
@@ -251,7 +251,7 @@
     .leise{color:var(--leise)}
     .zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     label.voll,label.leer,label.text{cursor:pointer;position:relative}
-    label:focus-within{outline:3px solid var(--gelb);outline-offset:3px}
+    label:has(input:focus-visible){outline:3px solid var(--gelb);outline-offset:3px}
     .blatt .zwei{margin-top:20px}.blatt .zwei .voll{margin-top:0}
     @media(max-width:350px){.zwei{grid-template-columns:1fr}}
     .kopf{display:flex;align-items:center;gap:12px;min-height:52px;margin-bottom:10px}
@@ -966,8 +966,8 @@
     static observedAttributes = ['land', 'ansicht'];
     static stil = `
       .buehne{max-width:620px;margin:0 auto;padding:0 0 12px}
-      .laender{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--kohle)}
-      .laender button{min-height:52px;text-align:center;font:400 18px/1.2 var(--titel);color:var(--leise);border-radius:8px 8px 0 0}
+      .laender{display:grid;grid-template-columns:1fr 1.25fr 1fr;border-bottom:2px solid var(--kohle)}
+      .laender button{min-height:52px;text-align:center;white-space:nowrap;font:400 clamp(15.5px,4.6vw,18px)/1.2 var(--titel);color:var(--leise);border-radius:8px 8px 0 0}
       .laender button[aria-selected=true]{background:var(--kohle);color:#fff}
       .modus{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:14px;padding:4px;border-radius:8px;background:#ece7db}
       .modus button{min-height:46px;border-radius:6px;text-align:center;font-weight:600;color:var(--leise)}

@@ -22,41 +22,6 @@ async function weather(id,refresh=false){
   <div class="row">${action('refresh:'+id,'Aktualisieren')}${action('explore:'+id,'Ideen vor Ort','compass')}</div>`;
  }catch{box.innerHTML=`<p class="hint">Der Wetterdienst ist gerade nicht erreichbar. Für ${name} ist noch keine Vorhersage gespeichert.</p><div class="row">${action('refresh:'+id,'Erneut versuchen')}${action('explore:'+id,'Ideen vor Ort','compass')}</div>`}
 }
-const currency={vn:'VND',la:'LAK',kh:'KHR'};
-let rates=null;
-const number=n=>n.toLocaleString('de-AT',{maximumFractionDigits:2});
-const parseMoney=s=>{
- let raw=s.trim().replace(/[\s'’]/g,'');
- if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw))raw=raw.replace(/\./g,'');
- if(!/^\d*([,.]\d*)?$/.test(raw))return NaN;
- return Number(raw.replace(',','.'));
-};
-function calculate(){
- const sel=$('#currency'),output=$('#result');
- if(!output)return;
- const code=sel.value,own=parseMoney($('#customRate').value),r=own>0?own:rates?.rates[code];
- const amt=parseMoney($('#amount').value),euro=$('#direction').value==='eur';
- $('#rateInfo').textContent=r?`1 EUR ≈ ${number(r)} ${code}${own>0?' · eigener Kurs':''}`:'';
- if($('#customRate').value.trim()&&(!Number.isFinite(own)||own<=0)){output.textContent='Bitte einen gültigen Kurs eingeben.';return}
- output.textContent=!r?'Kurs benötigt':!Number.isFinite(amt)||amt<0?'Betrag prüfen':`≈ ${number(euro?amt*r:amt/r)} ${euro?code:'EUR'}`;
-}
-async function money(c,refresh=false){
- const old=$('#currency')?.value||currency[c];
- const amount=$('#amount')?.value??'10',dir=$('#direction')?.value;
- popup('Währungsrechner',`<label>Währung<select id="currency">${Object.entries({VND:'Vietnamesischer Đồng',KHR:'Kambodschanischer Riel',LAK:'Laotischer Kip',USD:'US-Dollar'}).map(([v,n])=>`<option value="${v}" ${old===v?'selected':''}>${v} · ${n}</option>`).join('')}</select></label>
- <label>Richtung<select id="direction"><option value="eur">Euro in gewählte Währung</option><option value="local" ${dir==='local'?'selected':''}>Gewählte Währung in Euro</option></select></label>
- <label>Betrag<input inputmode="decimal" id="amount" maxlength="20" value="${esc(amount)}"></label>
- <div class="forecast"><h2 id="result" aria-live="polite">…</h2><span id="rateInfo"></span></div>
- <p class="muted" id="rateStatus">Kurse werden geladen …</p>
- <label>Eigener Kurs je Euro (optional)<input inputmode="decimal" id="customRate" maxlength="20" placeholder="z. B. vom Geldwechsel"></label>
- ${action('rates:'+c,'Kurs aktualisieren')}<p class="muted">Richtwert ohne Gebühren. Dezimalstellen mit Komma eingeben. ${link('https://www.exchangerate-api.com','Rates By Exchange Rate API','','source')}</p>`);
- const msg=$('#rateStatus');
- $('#currency').onchange=()=>{$('#customRate').value='';calculate()};
- $('#direction').onchange=$('#amount').oninput=$('#customRate').oninput=calculate;
- try{const response=await Live.rates({refresh});if(!msg.isConnected)return;rates=response;msg.textContent=`${rates.stale?'Letzter gespeicherter Kurs, möglicherweise veraltet':'Referenzkurs'} · ${dateFmt(rates.date,{day:'numeric',month:'long',year:'numeric'})}.`}
- catch{msg.textContent='Kurse nicht verfügbar. Ihr könnt unten einen eigenen Kurs eingeben.'}
- calculate();
-}
 function hotel(id){
  const h=trip.hotels[id],pier=id==='lanha',dest=pier?h.address:h.name+' '+h.address;
  popup(pier?'Schiff & Pier':'Taxi-Karte',`${placeSelect(id,'hotel')}<div class="taxiCard">
@@ -103,6 +68,7 @@ const baseList=[
  'Internet geklärt? EU-Roaming gilt in Vietnam, Kambodscha und Laos nicht. Tarif oder eSIM für alle drei Länder besorgen',
  'eSIM noch zu Hause im WLAN einrichten und das Datenroaming der eigenen SIM ausschalten',
  'Reisepässe noch mindestens sechs Monate gültig, Visa ausgedruckt',
+ 'Vietnam: kostenlose Online-Anmeldung für jede Person, möglich ab 72 Stunden vor der Landung, QR-Code als Screenshot',
  'Kambodscha: e-Arrival ausfüllen, möglich ab sieben Tage vor Ankunft',
  'Laos: je ein Passfoto, saubere und neue Geldscheine',
  'Fotos von Pässen, Visa und Versicherungskarte am Handy',
@@ -115,7 +81,7 @@ const baseList=[
  'Jacke für Hanoi und die Bucht, lange leichte Hose für die Tempel'
 ];
 function pack(){
- const all=[...baseList,...get('items',[])],done=get('checked2',[]);
+ const all=[...baseList,...get('items',[])],done=get('checked3',[]);
  popup('Vor dem Abflug',`<p id="count">${all.filter((_,i)=>done.includes(i)).length} von ${all.length} erledigt</p>
  ${all.map((t,i)=>`<label class="check"><input type="checkbox" data-pack="${i}" ${done.includes(i)?'checked':''}><span>${esc(t)}</span></label>`).join('')}
  <form id="packForm"><input aria-label="Eigener Eintrag" id="addItem" maxlength="80" placeholder="Was fehlt euch noch?" required><button class="pill dark">Hinzufügen</button></form>
@@ -127,7 +93,7 @@ document.addEventListener('change',e=>{
  const el=e.target;
  if(el.matches('[data-pack]')){
   const all=[...sheet.querySelectorAll('[data-pack]')],done=all.filter(s=>s.checked).map(s=>Number(s.dataset.pack));
-  keep('checked2',done);$('#count').textContent=`${done.length} von ${all.length} erledigt`;
+  keep('checked3',done);$('#count').textContent=`${done.length} von ${all.length} erledigt`;
  }else if(el.dataset.select){
   if(el.dataset.select==='place')go('explore:'+el.value);
   if(el.dataset.select==='hotel')hotel(el.value);
@@ -147,11 +113,12 @@ function emergencyCountry(){
 }
 function entry(){
  const info={
- vn:'Visum vor der Reise prüfen und das genehmigte E-Visum ausdrucken. Bei Rückflug über Hanoi vorab mit der Airline klären, ob ihr erneut einreisen müsst, etwa zur Gepäckabholung. Dann muss das Visum diese Einreise abdecken.',
+ vn:'Visum vor der Reise prüfen und das genehmigte E-Visum ausdrucken. Dazu für jede Person die kostenlose Online-Anmeldung (Pre-Arrival Information) ausfüllen, möglich ab 72 Stunden vor der Landung. Vietnams Behörden empfehlen sie, manche Airlines verlangen sie. Den QR-Code als Screenshot sichern und nichts auf Seiten zahlen, die dafür Geld wollen. Bei Rückflug über Hanoi vorab mit der Airline klären, ob ihr erneut einreisen müsst, etwa zur Gepäckabholung. Dann muss das Visum diese Einreise abdecken.',
  kh:'Bei Anreise per Flugzeug zusätzlich zum Visum die Cambodia e-Arrival innerhalb der sieben Tage vor Ankunft ausfüllen und die Bestätigung ausdrucken. Der Reisepass muss bei Einreise mindestens sechs Monate gültig sein.',
- la:'Zusätzlich zum Visum die Online-Registrierung vor der Einreise und vor der Ausreise erledigen. Den Reisepass auf mindestens sechs Monate Gültigkeit bei Ankunft prüfen.'
+ la:'Zusätzlich zum Visum die Online-Registrierung vor der Einreise und noch einmal vor der Ausreise erledigen, jeweils frühestens drei Tage vorher. Den Reisepass auf mindestens sechs Monate Gültigkeit bei Ankunft prüfen.'
  };
+ const form={vn:'https://prearrival.immigration.gov.vn/',la:'https://www.immigration.gov.la/en/home'};
  popup('Einreise prüfen',`<p>Für Personen mit österreichischem Reisepass · Stand 19.12.2026. Prüft die aktuellen Regeln und die Dokumente für jede Person separat.</p>`+
- Object.keys(info).map(c=>`<div class="leg"><h3>${countries[c]}</h3><p>${info[c]}</p>${link(SAFETY[c].sources[0].url,'Aktuelle Hinweise des BMEIA','globe')}</div>`).join('')+action('pack','Vor dem Abflug','bag'));
+ Object.keys(info).map(c=>`<div class="leg"><h3>${countries[c]}</h3><p>${info[c]}</p><div class="row">${form[c]?link(form[c],'Zum Formular','pass','pill dark'):''}${link(SAFETY[c].sources[0].url,'Hinweise des BMEIA','globe')}</div></div>`).join('')+action('pack','Vor dem Abflug','bag'));
 }
 

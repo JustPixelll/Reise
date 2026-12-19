@@ -56,14 +56,28 @@ function hero(){
  const title=showDay?locs[stop()][0]:'Indochina';
  const info=showDay?`Tag ${day+1} von ${plan().length}  ·  ${dateFmt(isoAt(day),{weekday:'long',day:'numeric',month:'long'})}`:trip?`Für ${esc(trip.name)}`:'Vietnam · Kambodscha · Laos';
  const sub=showDay?esc(current.title):trip?`Vietnam, Kambodscha und Laos<br>${dateFmt(trip.start,{day:'numeric',month:'long'})} – ${dateFmt(isoAt(plan().length-1),{day:'numeric',month:'long',year:'numeric'})}`:'Sieben Orte zwischen der Bucht von Lan Hạ und dem Mekong.';
- return `<section class="hero"><img class="cover ${showDay?'smallArt':''}" src="${pic(showDay?stop():'lanha')}" alt=""><div class="copy">
+ return `<section class="hero"><img class="cover ${showDay?'smallArt':''}" src="${pic(showDay?stop():'lanha')}" alt="">${showDay?action('weather:'+stop(),'<span id="airText">Wetter</span>','cloud','air'):''}<div class="copy">
  <div class="eyebrow">${info}</div><h1>${title}</h1><p>${sub}</p>
  <div class="row">${showDay?action('agenda','Tagesplan','calendar','pill light'):action('nav:route',trip?'Reiseplan öffnen':'Orte ansehen','route','pill light')}
  ${trip?action(pre?'greeting':'letters',pre?'Weihnachtspost':`Post von ${esc(trip.from)}`,'mail','pill glass'):window.LOTUS_GIFT?action('unlock','Geschenk öffnen','gift','pill glass'):''}</div></div></section>`;
 }
+const onTour=()=>trip&&realDay()>=0;
 function shortcuts(id){
- const list=[['weather:'+id,'cloud','Wetter'],['money:'+country(id),'money','Währung'],['speech:'+country(id),'chat','Sprache'],trip?['hotel:'+id,'taxi','Taxi']:['saved','mark','Merkliste'],has('spiele')?['spiele','game','Spiele']:['more','more','Mehr']];
+ // During the trip the weather sits in the hero, which frees the place for the meeting point.
+ const list=[onTour()&&has('treffpunkt')?null:['weather:'+id,'cloud','Wetter'],['money:'+country(id),'money','Geld'],['speech:'+country(id),'chat','Sprache'],trip?['hotel:'+id,'taxi','Taxi']:['saved','mark','Merkliste'],onTour()&&has('treffpunkt')?['treff','pin','Treffpunkt']:null,has('spiele')?['spiele','game','Spiele']:['more','more','Mehr']].filter(Boolean);
  return `<div class="quick">${list.map(([a,i,t])=>action(a,`<span>${t}</span>`,i,'quickBtn')).join('')}</div>`;
+}
+// Current temperature in the hero. Cached for half an hour, silent without a connection.
+async function heroAir(){
+ const id=stop(),[,,lat,lon]=locs[id];
+ if(!$('#airText')||day!==nowIndex())return;
+ try{
+  const {now,stale}=await Live.weather(lat,lon),el=$('#airText');
+  if(!el||stop()!==id||stale)return;
+  el.textContent=Math.round(now.temp)+' °C';
+  el.previousElementSibling?.remove();el.insertAdjacentHTML('beforebegin',ic(weatherIcon(now.code)));
+  el.parentElement.setAttribute('aria-label',`Wetter in ${locs[id][0]}, jetzt ${Math.round(now.temp)} Grad`);
+ }catch{ /* The button still opens the forecast. */ }
 }
 function timeline(i){
  const d=plan()[i];
@@ -71,7 +85,7 @@ function timeline(i){
 }
 function dayActions(i){
  const d=plan()[i];
- return `<div class="row">${action('hotel:'+d.id,i===plan().length-1?'Hotel vor Abflug':d.id==='lanha'?'Schiff & Pier':'Unterkunft','hotel')}${action('explore:'+d.id,'Freie Zeit','compass')}${action('letters','Reisepost','mail')}${action('note:'+i,'Notiz','feather')}</div>`;
+ return `<div class="row">${action('hotel:'+d.id,i===plan().length-1?'Hotel vor Abflug':d.id==='lanha'?'Schiff & Pier':'Unterkunft','hotel')}${action('note:'+i,'Notiz','feather')}</div>`;
 }
 function dayPanel(i){
  const d=plan()[i];
@@ -88,16 +102,15 @@ function clockPanel(){
 }
 function home(){
  const id=stop(),placeName=locs[id][0];
- return `${temporary?'<p class="hint">Der Browser konnte den Zugang nicht speichern. Die Reise ist nur bis zum Schließen verfügbar. Bitte den QR-Code aufbewahren.</p>':''}${hero()}${shortcuts(id)}${has('foto-heute')?'<reise-foto-heute></reise-foto-heute>':''}${has('funfacts')?'<reise-funfacts></reise-funfacts>':''}
+ return `${temporary?'<p class="hint">Der Browser konnte den Zugang nicht speichern. Die Reise ist nur bis zum Schließen verfügbar. Bitte den QR-Code aufbewahren.</p>':''}${hero()}${shortcuts(id)}${day===nowIndex()?['treffpunkt-leiste','himmel','morgen'].map(k=>has(k)?`<reise-${k}></reise-${k}>`:'').join(''):''}${has('foto-heute')?'<reise-foto-heute></reise-foto-heute>':''}
  ${trip?`<div class="columns"><section id="agenda">${dayPanel(day)}</section><aside>
- ${clockPanel()}
- <button class="hotelTile" data-do="hotel:${id}"><img src="${pic(id)}" alt=""><span><small>${id==='lanha'?'Schiff & Pier':'Eure Unterkunft'}</small><b>${esc(trip.hotels[id].name)}</b></span>${ic('taxi')}</button>
+ ${has('funfacts')?'<reise-funfacts></reise-funfacts>':factPanel(id)}
  <section class="mini"><h2>Zeit für euch</h2><p>Wie viel Zeit habt ihr in ${placeName}?</p>
  <div class="row">${['30','60','all'].map(t=>action(`explore:${id}:${t}`,t==='all'?'Alle Ideen':t+' Min.','','pill')).join('')}</div></section>
- ${factPanel(id)}
+ ${clockPanel()}
  </aside></div>`:
  `<div class="row between"><h2>Orte entdecken</h2>${action('nav:route','Alle sieben Orte','','textBtn')}</div>
- ${locationGrid(ids.slice(0,3))}<div class="columns split">${factPanel(id)}<div>${clockPanel()}</div></div>`}`;
+ ${locationGrid(ids.slice(0,3))}<div class="columns split"><div>${has('funfacts')?'<reise-funfacts></reise-funfacts>':factPanel(id)}</div><div>${clockPanel()}</div></div>`}`;
 }
 function locationGrid(keys=ids){
  return `<div class="destinations">${keys.map(id=>`<button data-do="explore:${id}" class="destination"><img src="${pic(id)}" alt=""><span><small>${countries[country(id)]}</small><strong>${locs[id][0]}</strong></span></button>`).join('')}</div>`;
@@ -136,21 +149,20 @@ function savedList(){
 }
 function discover(){
  const id=place,guide=GUIDE[id],c=country(id);
- const modes=['alle',...new Set(guide.ideas.map(v=>v.mode))];
+ const modes=[...new Set(guide.ideas.map(v=>v.mode))];
+ const chip=(a,t,on)=>action(a,t,'','chip'+(on?' selected':''),`aria-pressed="${on}"`);
  const ideas=guide.ideas.map((v,i)=>(filter==='all'||v.min<=Number(filter))&&(mode==='alle'||mode===v.mode)?ideaCard(id,i):'').join('');
  const extras=window.REISE_EXTRAS?.[id]||[];
  const choices=[...new Set(extras.map(v=>v.kind))].filter(k=>k!=='Foto-Aufgabe'||!has('fotopass'));
  return `<div class="row between topGap">${placeSelect(id,'place')}${action('saved','Merkliste','mark')}</div>
  <section class="hero short"><img class="cover" src="${pic(id)}" alt=""><div class="copy"><div class="eyebrow">${countries[c]} · ${locs[id][4]}</div><h1>${locs[id][0]}</h1><p>${esc(guide.intro)}</p></div></section>
- ${shortcuts(id)}
+ <div class="row gapB topRow">${action('weather:'+id,'Wetter','cloud')}${has('fotopass')?action('pass:'+id,'Foto-Aufgaben','camera'):''}</div>
  <div class="columns"><section><h2>Zeit für euch</h2>
- <div class="chips">${['30','60','90','all'].map(t=>action('filter:'+t,t==='all'?'Alle':'Bis '+t+' Min.','','chip'+(filter===t?' selected':''))).join('')}</div>
- <div class="chips">${modes.map(t=>action('mode:'+t,t==='alle'?'Alles':t,'','chip'+(mode===t?' selected':''))).join('')}</div>
+ <div class="chips">${['30','60','90'].map(t=>chip('filter:'+(filter===t?'all':t),'Bis '+t+' Min.',filter===t)).join('')}${modes.map(t=>chip('mode:'+(mode===t?'alle':t),t,mode===t)).join('')}</div>
  <p class="muted">Dauer vor Ort, ohne Anfahrt. Öffnungszeiten und freie Plätze vorher prüfen.</p>
  ${ideas||`<p>Für diese Kombination gibt es hier keine Idee.</p>${action('reset','Alle Ideen zeigen')}`}
  ${sources(guide.sources)}</section>
  <aside>${factPanel(id)}
- ${has('fotopass')?action('pass:'+id,'Foto-Aufgaben in '+locs[id][0],'camera','tile single'):''}
  <section class="mini"><h2>Gut zu Gast</h2>${WORDS[c].etiquette.map(s=>`<p>${esc(s)}</p>`).join('')}${sources(WORDS[c].sources)}</section>
  ${choices.map(k=>`<details class="extra"><summary>${esc(k)}</summary>${extras.map((v,i)=>v.kind===k?ideaCard(id,i,true):'').join('')}</details>`).join('')}
  </aside></div>`;
@@ -175,14 +187,15 @@ function more(){
  const tiles=list=>`<div class="tools">${list.filter(Boolean).map(([a,t,i])=>action(a,t,i,'tile')).join('')}</div>`;
  const rows=list=>`<div class="quiet">${list.filter(Boolean).map(([a,t,i])=>action(a,`<span>${t}</span>`,i,'dayRow')).join('')}</div>`;
  const c=country(stop());
- return pageIntro('Reisehelfer','Mehr')+clockPanel()+
- `<h2 class="group">Jeden Tag praktisch</h2>`+tiles([['weather:'+stop(),'Wetter','cloud'],['speech:'+c,'Sprachkarten','chat'],['money:'+c,'Währung','money'],trip&&['hotel:'+stop(),'Hotel & Taxi','taxi'],['sos','Notfallhilfe','shield'],['saved','Merkliste','mark']])+
- `<h2 class="group">Für schöne Stunden</h2>`+tiles([has('spiele')&&['spiele','Spiele für zwei','game'],has('funfacts')&&['funfacts','Fun Facts','star'],has('kurs')&&['kurs:'+c,'Sprachkurs für den Flug','chat'],trip&&['letters','Reisepost','mail'],has('fotopass')&&['buch','Reisebuch','book'],['nav:discover','Ideen vor Ort','compass']])+
- `<h2 class="group">Einmal erledigen</h2>`+rows([['pack','Vor dem Abflug: Internet, eSIM, Unterlagen','bag'],['entry','Einreise nach Vietnam, Kambodscha und Laos','pass'],trip&&['flights','Flüge & Transfers','plane'],['export','Notizen als Text sichern','download'],['install',inAndroid?'App ohne Internet nutzen':'App offline nutzen und installieren','info'],['about','Datenschutz & Quellen','info'],window.LOTUS_GIFT&&(trip?['lock','Reise sperren','lock']:['unlock','Geschenk öffnen','gift'])])+
+ return pageIntro('Reisehelfer','Mehr')+
+ `<h2 class="group">Für schöne Stunden</h2>`+tiles([has('postkarte')&&['postkarte','Postkarte nach Hause','mail'],trip&&['letters','Reisepost','heart'],has('fotopass')&&['buch','Reisebuch','book'],has('spiele')&&['spiele','Spiele für zwei','game'],has('funfacts')&&['funfacts','Fun Facts','star'],has('kurs')&&['kurs:'+c,'Sprachkurs','chat']])+
+ `<h2 class="group">Praktisch unterwegs</h2>`+tiles([trip&&has('morgen')&&['morgen','Was morgen wichtig ist','calendar'],has('treffpunkt')&&['treff','Treffpunkt merken','pin'],has('geld')&&['trinkgeld:'+c,'Trinkgeld','money'],trip&&['flights','Flüge & Transfers','plane'],['saved','Merkliste','mark'],['weather:'+stop(),'Wetter','cloud']])+
+ `<h2 class="group">Einmal erledigen</h2>`+rows([['pack','Vor dem Abflug: Internet, eSIM, Unterlagen','bag'],['entry','Einreise nach Vietnam, Kambodscha und Laos','pass'],['export','Notizen als Text sichern','download'],['install',inAndroid?'App ohne Internet nutzen':'App offline nutzen und installieren','info'],['about','Datenschutz & Quellen','info'],window.LOTUS_GIFT&&(trip?['lock','Reise sperren','lock']:['unlock','Geschenk öffnen','gift'])])+
  (trip?`<p>${link(trip.url,'Originalplan bei Wetu','globe','textBtn')}</p>`:'');
 }
 function draw(top=true){
  header();$('#main').innerHTML=({home,route,discover,diary,more})[view]();
+ if(view==='home')heroAir();
  if(top){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
 
@@ -219,18 +232,18 @@ function install(){
  statusText();
 }
 function about(){
- popup('Datenschutz & Quellen',`<p>Lotus speichert Notizen, Merkliste, selbst gewählte Fotos und Fortschritt lokal. Sichert Wichtiges zusätzlich außerhalb der App. Es gibt keine automatische Synchronisierung zwischen Geräten und keine App-Analyse.</p>
+ popup('Datenschutz & Quellen',`<p>Lotus speichert Notizen, Merkliste, selbst gewählte Fotos und Fortschritt lokal. Sichert Wichtiges zusätzlich außerhalb der App. Nur wenn ihr zwei Handys koppelt, werden Fotopass und gemeinsame Spiele verschlüsselt abgeglichen. Es gibt keine App-Analyse.</p>
  ${inAndroid?`<p>Der Reiseplan ist Teil der Installationsdatei. Gebt die Datei und den QR-Code nur an Personen weiter, die den Plan lesen dürfen. Die App startet ohne Internetverbindung. Sie kann vorhandene Offline-Stimmen des Geräts verwenden.</p>`:`<p>Das Öffnen des Geschenklinks entschlüsselt den Reiseplan auf dem Gerät. Der Schlüssel bleibt im lokalen Browserspeicher, bis ihr die Reise sperrt oder die Website-Daten entfernt. Wer die Karte oder den vollständigen Link hat, kann den Plan lesen.</p>
  <p>Beim Aufruf der App erhält der Webhost technisch notwendige Verbindungsdaten.</p>`}
- <p>Erst bei Nutzung des Wetterberichts geht der ausgewählte Ort an Open-Meteo. Der Rechner fragt bei ExchangeRate-API die Eurokurse ab. Der eingegebene Betrag bleibt auf dem Gerät.</p>
- <p>GPS wird nur auf Anforderung in der Notfallhilfe verwendet. Karten, Anrufe, der Reiseplan bei Wetu und externe Quellen öffnen die jeweiligen fremden Dienste.</p>
+ <p>Für das Wetter auf der Startseite, am Abend und im Wetterbericht wird der jeweilige Ort bei Open-Meteo abgefragt, ohne Angaben zu euch. Die Zahlhilfe holt die Eurokurse von ExchangeRate-API. Der eingegebene Betrag bleibt auf dem Gerät.</p>
+ <p>GPS wird nur auf Anforderung in der Notfallhilfe und beim Treffpunkt verwendet. Der gemerkte Platz bleibt auf dem Gerät. Karten, Anrufe, der Reiseplan bei Wetu und externe Quellen öffnen die jeweiligen fremden Dienste.</p>
  <p>Programm und Abholungen bei der Reiseleitung bestätigen. Quellen findet ihr beim jeweiligen Ort, Wetterbericht und Notfallkontakt. Die Illustrationen sind künstlerische Ansichten.</p>
  <p>Schriften unter SIL Open Font License 1.1 · DM Sans und Fraunces. ${link('https://open-meteo.com/','Open-Meteo','','source')} · ${link('https://www.exchangerate-api.com/','ExchangeRate-API','','source')}</p>`);
 }
 function component(k,arg,ansicht=''){
  const tag='reise-'+k;
- const title=({spiele:'Spiele für zwei',sprache:'Sprachführer',post:'Reisepost'})[k];
- popup(title,`<${tag} ${k==='sprache'?`land="${arg}" ansicht="${ansicht}"`:arg?`nur="${arg}"`:''}></${tag}>${k==='sprache'?'<p class="muted">Aussprache nur angenähert. Die Übersetzungen sind nicht für medizinische Entscheidungen geprüft.</p>':''}`,true);
+ const title=({spiele:'Spiele für zwei',sprache:'Sprachführer',post:'Reisepost',geld:'Zahlhilfe',treffpunkt:'Treffpunkt',morgen:'Für morgen'})[k];
+ popup(title,`<${tag} ${k==='sprache'?`land="${arg}" ansicht="${ansicht}"`:k==='geld'?`land="${arg}" ${ansicht}`:k==='morgen'?'immer':arg?`nur="${arg}"`:''}></${tag}>${k==='sprache'?'<p class="muted">Aussprache nur angenähert. Die Übersetzungen sind nicht für medizinische Entscheidungen geprüft.</p>':''}`,true);
 }
 function letter(i=day){
  const text= trip.letters[i];
@@ -297,7 +310,11 @@ function go(cmd){
    if(sheet.open)savedList();else say(was?'Von der Merkliste entfernt.':'Für später gemerkt.');break;
   }
   case 'weather':case 'refresh':weather(b,a==='refresh');break;
-  case 'rates':case 'money':money(b,a==='rates');break;
+  case 'money':component('geld',b);break;
+  case 'trinkgeld':component('geld',b,`modus="trinkgeld" rolle="${x||'guide'}" anzahl="${Number(y)||1}"`);break;
+  case 'treff':component('treffpunkt');break;
+  case 'morgen':component('morgen');break;
+  case 'postkarte':if(window.REISE_FOTOBUCH?.postkarte)REISE_FOTOBUCH.postkarte();break;
   case 'sos':help(b||emergencyCountry());break;
   case 'gps':gps();break;
   case 'helpWords':popup('Hilfe vorzeigen',phraseCards(b,true)+action('sos:'+b,'Notfallnummern','shield'));break;
