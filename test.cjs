@@ -3,6 +3,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
+require('./claude/funfacts.test.cjs');
 const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
 const env={window:{}, setTimeout, Blob, DataView, ArrayBuffer, TextEncoder, TextDecoder, URL, crypto:crypto.webcrypto, addEventListener(){}, dispatchEvent(){}, Event:class {}, CustomEvent:class {}, HTMLElement:class {}, customElements:{get(){},define(){}}, console};
 env.window=env;

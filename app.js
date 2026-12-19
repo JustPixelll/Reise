@@ -81,14 +81,14 @@ function dayPanel(i){
  <div class="row between">${i?action('day:'+(i-1),'Vortag','','pill'):''}${i<plan().length-1?action('day:'+(i+1),'Nächster Tag','','pill dark'):action('nav:diary','Fotopass','camera','pill dark')}</div>`;
 }
 function factPanel(id){
- return `<section class="fact"><div class="row between"><span class="eyebrow">${ic('star',18)} Gut zu wissen</span><span id="factNum">1 / 3</span></div><h2>${locs[id][0]}</h2><p id="funfact">${esc(GUIDE[id].facts[0])}</p>${action('fact:'+id,'Nächster Fakt','','textBtn')}</section>`;
+ return `<section class="fact"><div class="row between"><span class="eyebrow">${ic('star',18)} Gut zu wissen</span><span id="factNum">1 / 3</span></div><h2>${locs[id][0]}</h2><p id="funfact">${esc(GUIDE[id].facts[0])}</p><div class="row between">${action('fact:'+id,'Nächster Fakt','','textBtn')}${has('funfacts')?action('funfacts:'+id,'Alle durchwischen','','textBtn'):''}</div></section>`;
 }
 function clockPanel(){
  return `<div class="clocks"><div><span class="muted">Indochina</span><b data-time="Asia/Bangkok">${clock()}</b></div>${ic('globe',30)}<div><span class="muted">Österreich</span><b data-time="Europe/Vienna">${clock('Europe/Vienna')}</b></div></div>`;
 }
 function home(){
  const id=stop(),placeName=locs[id][0];
- return `${temporary?'<p class="hint">Der Browser konnte den Zugang nicht speichern. Die Reise ist nur bis zum Schließen verfügbar. Bitte den QR-Code aufbewahren.</p>':''}${hero()}${shortcuts(id)}${has('foto-heute')?'<reise-foto-heute></reise-foto-heute>':''}
+ return `${temporary?'<p class="hint">Der Browser konnte den Zugang nicht speichern. Die Reise ist nur bis zum Schließen verfügbar. Bitte den QR-Code aufbewahren.</p>':''}${hero()}${shortcuts(id)}${has('foto-heute')?'<reise-foto-heute></reise-foto-heute>':''}${has('funfacts')?'<reise-funfacts></reise-funfacts>':''}
  ${trip?`<div class="columns"><section id="agenda">${dayPanel(day)}</section><aside>
  ${clockPanel()}
  <button class="hotelTile" data-do="hotel:${id}"><img src="${pic(id)}" alt=""><span><small>${id==='lanha'?'Schiff & Pier':'Eure Unterkunft'}</small><b>${esc(trip.hotels[id].name)}</b></span>${ic('taxi')}</button>
@@ -177,7 +177,7 @@ function more(){
  const c=country(stop());
  return pageIntro('Reisehelfer','Mehr')+clockPanel()+
  `<h2 class="group">Jeden Tag praktisch</h2>`+tiles([['weather:'+stop(),'Wetter','cloud'],['speech:'+c,'Sprachkarten','chat'],['money:'+c,'Währung','money'],trip&&['hotel:'+stop(),'Hotel & Taxi','taxi'],['sos','Notfallhilfe','shield'],['saved','Merkliste','mark']])+
- `<h2 class="group">Für schöne Stunden</h2>`+tiles([has('spiele')&&['spiele','Spiele für zwei','game'],trip&&['letters','Reisepost','mail'],has('fotopass')&&['buch','Reisebuch','book'],['nav:discover','Ideen vor Ort','compass']])+
+ `<h2 class="group">Für schöne Stunden</h2>`+tiles([has('spiele')&&['spiele','Spiele für zwei','game'],has('funfacts')&&['funfacts','Fun Facts','star'],trip&&['letters','Reisepost','mail'],has('fotopass')&&['buch','Reisebuch','book'],['nav:discover','Ideen vor Ort','compass']])+
  `<h2 class="group">Einmal erledigen</h2>`+rows([['pack','Vor dem Abflug: Internet, eSIM, Unterlagen','bag'],['entry','Einreise nach Vietnam, Kambodscha und Laos','pass'],trip&&['flights','Flüge & Transfers','plane'],['export','Notizen als Text sichern','download'],['install',inAndroid?'App ohne Internet nutzen':'App offline nutzen und installieren','info'],['about','Datenschutz & Quellen','info'],window.LOTUS_GIFT&&(trip?['lock','Reise sperren','lock']:['unlock','Geschenk öffnen','gift'])])+
  (trip?`<p>${link(trip.url,'Originalplan bei Wetu','globe','textBtn')}</p>`:'');
 }

@@ -15,6 +15,7 @@ Ein privater Geschenklink öffnet den Reiseplan auf dem Gerät. Manche Mobilbrow
 - Sprachkarten, Packliste, SOS-Kontakte, Standortanzeige nach Freigabe und österreichische Reisehinweise.
 - Fotopass als Hauptfunktion: jeden Tag drei bis fünf Foto-Aufgaben, Stempel und goldene Siegel, eigene Fotos, Zitate und Notizen. Daraus entsteht ein Reisebuch zum Blättern und als PDF. Zwei Handys lassen sich über eine ZIP-Datei zusammenführen.
 - Vier Spiele für zwei.
+- Fun Facts zum Durchwischen im Vollbild, mit Quellen, Merkliste und ruhiger Musik aus dem Gerät. Funktioniert ohne Netz.
 - Im Geschenkmodus zusätzlich Kalender, Tagesablauf, Taxi-Karten, Transfers, persönliche Briefe und ein Link zum Originalplan. Maßgeblich ist der Kalendertag in UTC+7. Alle Programmdaten bilden einen Planungsstand ab. Die App ruft keine Flugstatus- oder Buchungsänderungen ab.
 
 ## Lokal starten und prüfen

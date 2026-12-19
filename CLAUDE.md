@@ -20,6 +20,7 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 | `<reise-fotopass>` | Hauptansicht des Fotopasses: Stempelsammlung, Aufgaben von heute, alle Orte mit Fotos, Zitaten und Notizen. Attribut `ort="hanoi"` klappt einen Ort auf und springt hin |
 | `<reise-foto-heute>` | Aufgaben von heute als Kacheln für die Startseite, vor der Reise ein Ausblick, danach das fertige Buch |
 | `<reise-buch>` | Reisebuch zum Blättern, Ausgabe als PDF. Öffnen mit `REISE_FOTOBUCH.zeigeBuch()` |
+| `<reise-funfacts>` | Kachel, die die Fun Facts als Vollbild zum Durchwischen öffnet. Attribut `land="la"` beschränkt auf ein Land |
 | `<reise-sprache>` | Liest `window.WORDS` aus deiner `phrases.js` und ergänzt Zahlen, Nettes und Allergie. Großanzeige zum Herzeigen. Attribut `land="vn"`, `kh` oder `la` |
 | `<reise-post>` | Ein Brief pro Reisetag. Inhalt kommt nur aus dem privaten Import, nie aus dem Repo |
 
@@ -92,6 +93,21 @@ addEventListener('reise:fotobuch', ev => ev.detail.quelle);   // 'lokal' → hoc
 - Eine Aufgabe ist gelöst, sobald ein Foto sie trägt. Zwei gelöste Aufgaben ergeben den Stempel, sechs das goldene Siegel. Beides wird aus den Fotos berechnet und nirgends extra gespeichert.
 - Nachgereichte Fotos sortieren sich nach EXIF-Datum, sonst nach Dateiname oder Dateidatum ein.
 - Das Reisebuch wird in `plane()` geplant und in `zeichne()` gezeichnet. `test.cjs` prüft, dass jedes Foto, jedes Zitat und jede Notiz darin vorkommt.
+
+## Fun Facts zum Durchwischen
+
+Wunsch des Nutzers: Im Flieger oder neben einem Film durch Wissenswertes über die drei Länder wischen, ohne vorher einen Ort zu wählen, mit passender Musik. Eigene Dateien, sonst nur vier kleine Stellen in der App:
+
+- `claude/funfacts-texte.js`: neue Texte zu Ländern und Orten, Format steht oben in der Datei. **Neue Fakten bitte hier ergänzen.** Wer dazu ein Bild der Quizfragen möchte, setzt `motiv`.
+- `claude/funfacts.js`: Vollbild, Kachel und Musik. Die `facts` aus `guide.js` sowie Geschichte und Kulinarik aus `extras.js` kommen automatisch dazu und stehen nur dort.
+- `claude/funfacts.test.cjs` läuft über `test.cjs` mit.
+- Eingebunden in `index.html` (zwei Skripte) und `app.js` (Startseite, „Gut zu wissen“, „Mehr“).
+
+**Öffnen:** jeder Knopf mit `data-do="funfacts"`, auch `funfacts:la` (Land) oder `funfacts:hanoi` (Ort), oder `window.lotusFunfacts({ land, ort, zuerst: id })`. Das Vollbild kümmert sich selbst um Verlauf, Zurück-Taste und `lotusBack`.
+
+**Musik:** wird live erzeugt, es gibt keine Audiodateien und damit nichts an CSP, Build oder Lizenzen zu ändern. Ein gemeinsamer Grundton läuft durch, nur das Instrument wechselt mit dem Land. Das passiert nie beim Wischen, sondern erst nach vier Sekunden auf einer Karte, frühestens nach 24 Sekunden und immer zwischen zwei Phrasen. Die Karten sind dafür in Blöcken je Land sortiert. Beim ersten Öffnen wird gefragt, danach gilt die letzte Wahl.
+
+**Gespeichert** wird nur lokal unter `reise:claude:v1:funfacts`: gesehen, gemerkt, Musik an oder aus. Nichts davon braucht einen Abgleich.
 
 ## Aufbau der App, Wunsch des Nutzers
 
