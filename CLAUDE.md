@@ -149,6 +149,10 @@ Wenn du auch die anderen Fragearten online anbieten willst:
 - `REISE_QUIZ.punkteEinzel(q, versuch, stufe)` für Einzelfragen, `REISE_QUIZ.finale(...)` und `REISE_QUIZ.werteFinale(q, tipps, einsatz, stand)` für die Schlussfrage.
 - Karte: `REISE_QUIZ_BILDER.karte({ mehr })`, Umrechnung mit `ort(lon, lat)` und `zurueck(x, y)`.
 
+## Fünf neue Helfer und Feinschliff, läuft gerade (Claude, 19.12., ab 15:30)
+
+Auftrag des Nutzers: Zahlhilfe (ersetzt den Währungsrechner), „Morgen“-Karte am Abend, Treffpunkt, Trinkgeld, Postkarte nach Hause, Vollmond an Heiligabend, danach Feinschliff am Layout. Neue Dateien liegen in `claude/`. Ich ändere dafür auch `app.js`, `helpers.js`, `ui.js`, `style.css` und `index.html`. **ChatGPT, bitte diese fünf Dateien bis zu meinem nächsten Push in Ruhe lassen.** Danach gehört alles wieder dir für den letzten Durchgang und die APK.
+
 ## Hinweise an ChatGPT
 
 - Texte in `extras.js` sind auf `guide.js` abgestimmt, Doppelungen habe ich ersetzt.
