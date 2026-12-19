@@ -113,11 +113,11 @@ function emergencyCountry(){
 }
 function entry(){
  const info={
- vn:'Visum vor der Reise prüfen und das genehmigte E-Visum ausdrucken. Dazu für jede Person die kostenlose Online-Anmeldung (Pre-Arrival Information) ausfüllen, möglich ab 72 Stunden vor der Landung. Vietnams Behörden empfehlen sie, manche Airlines verlangen sie. Den QR-Code als Screenshot sichern und nichts auf Seiten zahlen, die dafür Geld wollen. Bei Rückflug über Hanoi vorab mit der Airline klären, ob ihr erneut einreisen müsst, etwa zur Gepäckabholung. Dann muss das Visum diese Einreise abdecken.',
+ vn:'Für österreichische Reisepässe ist ein Visum erforderlich. Der Pass muss mindestens einen Monat über die Visumgültigkeit hinaus gültig sein. Druckt das genehmigte E-Visum aus. Dazu für jede Person die kostenlose Online-Anmeldung (Pre-Arrival Information) ausfüllen, möglich ab 72 Stunden vor der Landung. Vietnams Behörden empfehlen sie, manche Airlines verlangen sie. Den QR-Code als Screenshot sichern und nichts auf Seiten zahlen, die dafür Geld wollen. Bei Rückflug über Hanoi vorab mit der Airline klären, ob ihr erneut einreisen müsst, etwa zur Gepäckabholung. Dann muss das Visum diese Einreise abdecken.',
  kh:'Bei Anreise per Flugzeug zusätzlich zum Visum die Cambodia e-Arrival innerhalb der sieben Tage vor Ankunft ausfüllen und die Bestätigung ausdrucken. Der Reisepass muss bei Einreise mindestens sechs Monate gültig sein.',
- la:'Zusätzlich zum Visum die Online-Registrierung vor der Einreise und noch einmal vor der Ausreise erledigen, jeweils frühestens drei Tage vorher. Den Reisepass auf mindestens sechs Monate Gültigkeit bei Ankunft prüfen.'
+ la:'Zusätzlich zum Visum die Online-Registrierung vor der Einreise und noch einmal vor der Ausreise erledigen, jeweils frühestens drei Tage vorher. Den Reisepass auf mindestens sechs Monate Gültigkeit bei Ankunft prüfen. Kontrolliert gleich den Einreisestempel im Pass.'
  };
- const form={vn:'https://prearrival.immigration.gov.vn/',la:'https://www.immigration.gov.la/en/home'};
+ const form={kh:'https://arrival.gov.kh/',vn:'https://prearrival.immigration.gov.vn/',la:'https://www.immigration.gov.la/en/home'};
  popup('Einreise prüfen',`<p>Für Personen mit österreichischem Reisepass · Stand 19.12.2026. Prüft die aktuellen Regeln und die Dokumente für jede Person separat.</p>`+
  Object.keys(info).map(c=>`<div class="leg"><h3>${countries[c]}</h3><p>${info[c]}</p><div class="row">${form[c]?link(form[c],'Zum Formular','pass','pill dark'):''}${link(SAFETY[c].sources[0].url,'Hinweise des BMEIA','globe')}</div></div>`).join('')+action('pack','Vor dem Abflug','bag'));
 }

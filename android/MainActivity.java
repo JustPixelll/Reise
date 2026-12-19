@@ -35,7 +35,7 @@ public final class MainActivity extends Activity {
     private PhotoPicker picker;
     private PhotoFiles photos;
     private boolean ready;
-    private boolean photoTarget;
+    private String reminderTarget;
     private boolean photoBook;
     private GeolocationPermissions.Callback location;
     private String locationOrigin;
@@ -52,7 +52,7 @@ public final class MainActivity extends Activity {
         try (InputStream ignored = getAssets().open("claude/fotobuch.js")) {
             photoBook = true;
         } catch (IOException missing) { photoBook = false; }
-        photoTarget = photoBook && "foto".equals(getIntent().getStringExtra("ziel"));
+        reminderTarget = target(getIntent());
         FrameLayout root = new FrameLayout(this);
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
@@ -81,18 +81,24 @@ public final class MainActivity extends Activity {
         web.loadUrl(HOME);
     }
 
-    @Override protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        if (photoBook && "foto".equals(intent.getStringExtra("ziel"))) {
-            photoTarget = true;
-            openPhotoTarget();
-        }
+    private String target(Intent intent) {
+        if (!photoBook || intent == null) return null;
+        String t = intent.getStringExtra("ziel");
+        return "foto".equals(t) || "treffpunkt".equals(t) ? t : null;
     }
 
-    private void openPhotoTarget() {
-        if (!photoTarget || !ready || closed) return;
-        photoTarget = false;
-        web.evaluateJavascript("if (typeof window.lotusZiel === 'function') window.lotusZiel('foto');", null);
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        reminderTarget = target(intent);
+        openReminderTarget();
+    }
+
+    private void openReminderTarget() {
+        if (reminderTarget == null || !ready || closed) return;
+        String command = "treffpunkt".equals(reminderTarget)
+                ? "window.lotusZiel('treffpunkt')" : "window.lotusZiel('foto')";
+        reminderTarget = null;
+        web.evaluateJavascript("if (typeof window.lotusZiel === 'function') " + command + ";", null);
     }
 
     private void notifyUser(String message) {
@@ -163,7 +169,7 @@ public final class MainActivity extends Activity {
         @Override public void onPageFinished(WebView view, String url) {
             if (!HOME.equals(url)) return;
             ready = true;
-            openPhotoTarget();
+            openReminderTarget();
             view.evaluateJavascript("typeof window.lotusBack === 'function'", result -> {
                 if (!"true".equals(result) && !closed) {
                     notifyUser("Bitte Android System WebView und Chrome aktualisieren und Lotus neu öffnen.");
@@ -268,6 +274,9 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void erinnerungen(String json) {
             if (photoBook && !closed) PhotoReminder.schedule(MainActivity.this, json);
+        }
+        @JavascriptInterface public void treffpunkt(String json) {
+            if (photoBook && !closed) PhotoReminder.scheduleMeeting(MainActivity.this, json);
         }
         @JavascriptInterface public String dateiBeginn(String name, String mime) {
             return photos.dateiBeginn(name, mime);

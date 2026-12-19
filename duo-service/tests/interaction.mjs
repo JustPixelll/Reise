@@ -71,6 +71,7 @@ async function device(i,storage=new IDBFactory(),local={}){
     LotusAndroid:{exportDiary(){},exportPass(){},startVoices(){},canSpeak(){return true},sayPhrase(){}},
     LotusAlbum:{sync:async()=>{x.albumCount++},status:()=>({time:x.albumCount?Date.now():0})},
     fetch:async(url,options)=>{
+      if (String(url).startsWith('https://api.open-meteo.com/v1/forecast?')) throw new Error('forecast offline');
       if(x.offline)throw new Error('offline');
       try{
         assert.match(url,/^https:\/\/test\.invalid\/v1\/(join|status|confirm|leave|get|put|list)$/);

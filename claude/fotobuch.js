@@ -357,6 +357,7 @@
       if (droid().dateiEnde(id, aktion) === false) throw new Error('Speichern abgebrochen');
       return aktion === 'teilen' ? 'geteilt' : 'gesichert';
     }
+    if (droid()) throw Object.assign(new Error('Dateien lassen sich in Lotus ab Android 10 speichern und teilen.'), {code:'androidVersion'});
     const f = new File([blob], name, { type: blob.type });
     if (aktion === 'teilen' && navigator.canShare && navigator.canShare({ files: [f] })) {
       try { await navigator.share({ files: [f] }); return 'geteilt'; }
@@ -647,7 +648,7 @@
       if (!lager.bereit || !t || !imPlan(h)) { if (sofort) zumFotopass(); return; }
       const d = tage().find(x => x.tag === h), offen = d.aufgaben.filter(a => !zuAufgabe(a.id));
       if (sofort && !offen.length) { zumFotopass(); return; }
-      if (!sofort && (!offen.length || store.get('fotoGefragt', '') === h || offenerDialog() || uhr7(Date.now()).slice(11, 13) < '08')) return;
+      if (!sofort && (window.lotusJustWelcomed === h || !offen.length || store.get('fotoGefragt', '') === h || offenerDialog() || uhr7(Date.now()).slice(11, 13) < '08')) return;
       store.set('fotoGefragt', h);
       const neu = !tage().some(x => x.ort === d.ort && x.tag < h);
       const dlg = this.dialog('<h3>' + (neu ? 'Willkommen in ' + ortVon(d.ort).name : 'Heute im Fotopass') + '</h3><p>' + (neu ? 'Hier warten neue Aufgaben auf euch.' : 'Welche Aufgabe nehmt ihr euch zuerst vor?') + '</p>' + kacheln(d.aufgaben) +
@@ -779,7 +780,7 @@
           const wie = await datei(blob, 'Fotopass' + (pakete.length > 1 ? '-Teil-' + (i + 1) : '') + '.zip', 'teilen');
           l.textContent = wie === 'gesichert' ? 'Die Datei liegt bei den Downloads.' : wie === 'abgebrochen' ? '' : 'Teil bereit.';
           if (pakete.length === 1 && wie === 'geteilt') d.close();
-        } catch { l.textContent = 'Die Datei konnte nicht erstellt werden. Bitte Speicherplatz prüfen.'; }
+        } catch (e) { l.textContent = e.code === 'androidVersion' ? e.message : 'Die Datei konnte nicht erstellt werden. Bitte Speicherplatz prüfen.'; }
         d.querySelectorAll('[data-p]').forEach(x => { x.disabled = false; });
       }));
     }
@@ -1457,7 +1458,7 @@
             wie = await datei(blob, 'Unser-Reisebuch.pdf', a);
           }
           if (wie === 'gesichert') sage(this, a === 'seite' ? 'Die Seite ist gespeichert.' : 'Das PDF liegt bei den Downloads.');
-        } catch { l.close(); sage(this, 'Das hat nicht geklappt. Bitte Speicherplatz prüfen und noch einmal versuchen.'); }
+        } catch (e) { l.close(); sage(this, e.code === 'androidVersion' ? e.message : 'Das hat nicht geklappt. Bitte Speicherplatz prüfen und noch einmal versuchen.'); }
       }));
     }
   }

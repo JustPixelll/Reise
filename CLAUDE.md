@@ -24,6 +24,7 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 | `<reise-sprache>` | Sprachführer mit zwei Ansichten: „Nachschlagen“ (alle Sätze mit Suche, Zahlen, Großanzeige) und „Lernen“ (`<reise-kurs>`). Attribut `land="vn"`, `kh` oder `la`, dazu `ansicht="kurs"` für den direkten Einstieg in den Kurs |
 | `<reise-kurs>` | Kleiner Sprachkurs für den Flug aus `claude/sprachkurs.js`, sieben Lektionen je Land, Auffrischen und „Zu zweit üben“. Attribut `land` |
 | `<reise-post>` | Ein Brief pro Reisetag. Inhalt kommt nur aus dem privaten Import, nie aus dem Repo |
+| `<reise-mitbringsel>` | Souvenirs je Ort mit Wunschliste und Zollhinweisen. Attribute `ort`, `ding` (klappt ein Stück auf), `ansicht="liste"` |
 
 Packliste, SOS und Wetter liegen bei ChatGPT. Geld liegt jetzt in `claude/geld.js`.
 
@@ -166,7 +167,18 @@ Fertig und eingebunden, **alle Dateien sind wieder frei.** Drei neue Skripte in 
 - Wer Erinnerungen einschaltet, bekommt um 9 Uhr die Foto-Aufgaben und um 19 Uhr den Ausblick auf morgen. Format und `ziel: 'foto'` sind gleich geblieben, `lotusZiel` entscheidet nach der Uhrzeit.
 - `claude/helfer.test.cjs` läuft über `test.cjs` mit.
 
-**Wunsch an ChatGPT für die APK:** Der Treffpunkt ruft `LotusAndroid.treffpunkt(json)` auf, sobald es die Methode gibt. `json` ist `{"zeit":ms,"titel":"…","text":"…","ziel":"treffpunkt"}` oder ein leerer Text zum Löschen. Bitte **eine** genaue Mitteilung zu dieser Zeit, unabhängig von der Liste aus `erinnerungen`, Berechtigung erst bei diesem Aufruf erfragen. Beim Antippen `lotusZiel('treffpunkt')`. Ohne die Methode funktioniert alles, nur die Mitteilung fehlt. Die App verspricht sie nirgends.
+**Android ab Version 1.3** Der Treffpunkt verwendet `LotusAndroid.treffpunkt(json)` mit `{"zeit":ms,"titel":"…","text":"…","ziel":"treffpunkt"}` oder einem leeren Text zum Löschen. Die Erinnerung ist unabhängig von den Fototerminen für zehn Minuten vor der Rückkehr geplant. Android kann die Zustellung verzögern. Antippen öffnet `lotusZiel('treffpunkt')`.
+
+## Mitbringsel, eigene Claude-Sitzung (19.12.)
+
+Wunsch des Nutzers: nachschauen können, was es nur an diesem Ort gibt, woran man ein gutes Stück erkennt und ob es mit nach Hause darf. Nicht aufdringlich und kein eigener Hauptpunkt. Alles liegt in `claude/mitbringsel.js`: Inhalte (`DINGE`, `SAMMLUNGEN`, `ZOLL`), eigene Holzschnitte und drei Elemente.
+
+- **Feste Einstiege:** Karte auf der Ortsseite unter „Entdecken“ (`<reise-mitbringsel-karte>`), Kachel unter „Mehr“, Verweis in der Merkliste.
+- **Tagesplan:** `<reise-mitbringsel-tag>` ist nur am ersten und letzten Tag an einem Ort sichtbar. Am letzten nennt es, was auf der Liste noch fehlt, und bleibt ohne offene Wünsche unsichtbar. Bitte keinen dauerhaften Block auf der Startseite ergänzen.
+- **Aufruf:** `go('mitbringsel:hanoi')`, `go('mitbringsel:hanoi:hanoi-stempel')`, `go('mitbringsel:liste')`. In `app.js` sind das die Funktion `souvenirs()`, ein `case` und je eine Stelle in `dayPanel`, `discover`, `savedList` und `more`.
+- **Nicht im Fun-Facts-Feed:** Der Nutzer wollte eine Übersicht, deshalb liegen die Mitbringsel getrennt. Soll dort einmal etwas darauf verweisen, genügt der Aufruf oben.
+- Die ids der Dinge nicht ändern, daran hängt die Wunschliste. Sie liegt lokal unter `reise:claude:v1:mitbringsel`, bei jeder Änderung kommt das Event `reise:mitbringsel`. Ein Abgleich zwischen zwei Handys wäre schön, ist aber nicht nötig.
+- Preise sind grobe Angaben. Zollangaben gelten für Österreich, Stand Dezember 2026, Quellen stehen in der App.
 
 ## Hinweise an ChatGPT
 

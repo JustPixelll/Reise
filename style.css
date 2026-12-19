@@ -304,3 +304,35 @@ dialog.wide .sheetBody>.muted{font-size:.92rem}
 }
 .quickBtn span{white-space:nowrap}
 @media(max-width:350px){.quickBtn{font-size:.69rem}}
+
+/* The first letter and the small transitions share the normal dialog controls. */
+dialog.nightSheet{width:min(490px,100%);background:var(--paper)}
+.nightSheet .sheethead{position:absolute;inset:8px 8px auto auto;padding:0;background:transparent;border:0}
+.nightSheet .circle{background:#123d47bb;border:1px solid #ffedc14f;color:#fff4d8}
+.nightSheet .circle:focus-visible{outline-color:#ffedc1}
+.nightSheet .sheetBody{padding:0 0 calc(18px + env(safe-area-inset-bottom))}
+.nightSheet .post{border-width:5px;margin:16px 16px 14px;padding:17px 18px 15px}
+.nightSheet .post p{font-size:clamp(1.035rem,4.7vw,1.21rem);line-height:1.41;margin:12px 0}
+.nightSheet .post .eyebrow{letter-spacing:.065em;font-size:.8rem}
+.nightSheet .post em{font-size:1.18rem}
+.nightSheet .row{padding:0 16px;justify-content:center;gap:8px}
+.nightSheet .row .pill{flex:1 1 133px;justify-content:center;line-height:1.22;white-space:normal;padding:11px 9px;font-size:.936rem}
+.nightSheet .row .pill svg{flex-shrink:0}
+@media(max-height:710px) and (orientation:portrait){
+ .nightSheet .post{padding:12px 14px;margin:12px 12px}
+ .nightSheet .post p{font-size:1.03rem;line-height:1.36;margin:9px 0}
+ .nightSheet .row{padding:0 12px}
+}
+@media(max-width:350px){.nightSheet .row .pill{font-size:.865rem}}
+/* Keep touch feedback local. No looping motion or delays before interaction. */
+@media(prefers-reduced-motion:no-preference){
+ .nightSheet.openGift .post{animation:lotusUnfold .58s .04s ease-out backwards;transform-origin:top}
+ @keyframes lotusUnfold{from{opacity:.25;transform:perspective(900px) rotateX(-13deg) translateY(-7px)}}
+ dialog[open]:not(.nightSheet)>.sheetBody{animation:lotusReveal .19s ease-out}
+ main.arrive{animation:lotusReveal .21s ease-out}
+ @keyframes lotusReveal{from{opacity:.65;transform:translateY(6px)}to{opacity:1;transform:none}}
+ nav .active svg{animation:lotusTab .31s ease-out}
+ @keyframes lotusTab{from{transform:scale(.9)}55%{transform:translateY(-2px) scale(1.08)}to{transform:none}}
+ .pill,.tile,.duoBtn,.quickBtn svg,.circle{transition:transform .14s ease,background-color .16s ease}
+ .pill:active,.tile:active,.duoBtn:active,.quickBtn:active svg,.circle:active{transform:scale(.965)}
+}

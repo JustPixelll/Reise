@@ -22,16 +22,29 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
-/** Optional local photo prompts. A single inexact alarm covers the next entry. */
+/** Two independent local reminder queues. A meeting never changes the photo opt-in. */
 public final class PhotoReminder extends BroadcastReceiver {
-    private static final String CHANNEL = "lotus.photos", DUE = "at.lotus.indochina.PHOTO_DUE";
     private static final String ACTIVE = "active", WAITING = "waiting";
-    private static final int REQUEST = 4103, ID = 4104;
-    private static final long HOUR = 3600000L;
+    private static final int REQUEST = 4103;
+    private static final long HOUR = 3600000L, LEAD = 10 * 60000L;
     private static WeakReference<Activity> asking = new WeakReference<>(null);
 
-    private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences(CHANNEL, Context.MODE_PRIVATE);
+    private enum Queue {
+        PHOTOS("lotus.photos", "PHOTO_DUE", "Foto des Tages", "foto", 4104),
+        MEETING("lotus.meeting", "MEETING_DUE", "Treffpunkt", "treffpunkt", 4105);
+
+        final String channel, action, label, target;
+        final int id;
+        Queue(String channel, String action, String label, String target, int id) {
+            this.channel = channel;
+            this.action = "at.lotus.indochina." + action;
+            this.label = label;
+            this.target = target;
+            this.id = id;
+        }
+        SharedPreferences prefs(Context c) {
+            return c.getSharedPreferences(channel, Context.MODE_PRIVATE);
+        }
     }
 
     private static String label(JSONObject o, String key, int max) throws JSONException {
@@ -43,10 +56,18 @@ public final class PhotoReminder extends BroadcastReceiver {
     }
 
     /** Validate the entire list before replacing any existing opt-in. Ignore past items. */
-    private static JSONArray parse(String json) throws JSONException {
+    private static JSONArray parse(Queue queue, String json) throws JSONException {
+        boolean meeting = queue == Queue.MEETING;
+        if (meeting && json.isEmpty()) return new JSONArray();
         JSONTokener input = new JSONTokener(json);
         Object value = input.nextValue();
-        if (!(value instanceof JSONArray) || input.nextClean() != 0) throw new JSONException("Liste");
+        if (input.nextClean() != 0) throw new JSONException("Format");
+        if (meeting) {
+            if (!(value instanceof JSONObject) || !"treffpunkt".equals(((JSONObject) value).get("ziel")))
+                throw new JSONException("Treffpunkt");
+            value = new JSONArray().put(value);
+        }
+        if (!(value instanceof JSONArray)) throw new JSONException("Liste");
         JSONArray items = (JSONArray) value, future = new JSONArray();
         if (items.length() > 64) throw new JSONException("Anzahl");
         long now = System.currentTimeMillis(), last = 0;
@@ -54,10 +75,10 @@ public final class PhotoReminder extends BroadcastReceiver {
             JSONObject item = items.getJSONObject(i);
             Object timestamp = item.get("zeit");
             if (!(timestamp instanceof Long || timestamp instanceof Integer)
-                    || (item.has("ziel") && !"foto".equals(item.get("ziel"))))
+                    || (item.has("ziel") && !queue.target.equals(item.get("ziel"))))
                 throw new JSONException("Format");
             long when = item.getLong("zeit");
-            if (when <= 0 || when > now + 730 * 24 * HOUR || (last != 0 && when - last < HOUR))
+            if (when <= 0 || when > now + (meeting ? 48 : 730 * 24) * HOUR || (last != 0 && when - last < HOUR))
                 throw new JSONException("Zeit");
             last = when;
             JSONObject clean = new JSONObject().put("zeit", when)
@@ -69,28 +90,38 @@ public final class PhotoReminder extends BroadcastReceiver {
 
     /** Call only on a deliberate change in the local photo-book settings. [] disables. */
     public static void schedule(Activity activity, String json) {
-        if (json == null || json.length() > 65536) return;
+        schedule(activity, Queue.PHOTOS, json);
+    }
+
+    /** One appointment, ten minutes before the meeting. Empty input cancels it. */
+    public static void scheduleMeeting(Activity activity, String json) {
+        schedule(activity, Queue.MEETING, json);
+    }
+
+    private static void schedule(Activity activity, Queue queue, String json) {
+        if (json == null || json.length() > (queue == Queue.MEETING ? 4096 : 65536)) return;
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             try {
-                JSONArray list = parse(json);
+                JSONArray list = parse(queue, json);
                 if (list.length() == 0) {
-                    clear(activity);
+                    clear(activity, queue);
                 } else if (needsPermission(activity)) {
-                    prefs(activity).edit().putString(WAITING, list.toString()).apply();
+                    clear(activity, queue);
+                    queue.prefs(activity).edit().putString(WAITING, list.toString()).apply();
                     if (asking.get() != activity) {
                         asking = new WeakReference<>(activity);
                         activity.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST);
                     }
                 } else {
-                    start(activity, list);
+                    start(activity, queue, list);
                 }
             } catch (JSONException badInput) {
-                toast(activity, "Die Fotozeiten sind ungültig. Bitte neu auswählen.");
+                toast(activity, "Die Erinnerungszeit ist ungültig. Bitte neu auswählen.");
             } catch (RuntimeException unavailable) {
                 asking.clear();
-                prefs(activity).edit().remove(WAITING).apply();
-                toast(activity, "Die Fotoerinnerung konnte nicht eingerichtet werden.");
+                queue.prefs(activity).edit().remove(WAITING).apply();
+                toast(activity, "Die Erinnerung konnte nicht eingerichtet werden.");
             }
         });
     }
@@ -103,19 +134,25 @@ public final class PhotoReminder extends BroadcastReceiver {
     public static void onPermissionResult(Activity activity, int code, int[] grants) {
         if (code != REQUEST) return;
         asking.clear();
-        String waiting = prefs(activity).getString(WAITING, null);
-        if (waiting == null) return; // User disabled the reminder while permission was pending.
-        prefs(activity).edit().remove(WAITING).apply();
-        try {
-            if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED
-                    && !needsPermission(activity)) {
-                start(activity, new JSONArray(waiting));
-                return;
+        boolean granted = grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED
+                && !needsPermission(activity);
+        for (Queue queue : Queue.values()) {
+            String waiting = queue.prefs(activity).getString(WAITING, null);
+            if (waiting == null) continue;
+            try {
+                clear(activity, queue);
+                if (granted) {
+                    JSONArray list = new JSONArray(waiting);
+                    long now = System.currentTimeMillis();
+                    while (list.length() > 0 && list.getJSONObject(0).getLong("zeit") <= now)
+                        list.remove(0);
+                    if (list.length() > 0) start(activity, queue, list);
+                } else {
+                    toast(activity, "Erinnerungen bleiben aus. Benachrichtigungen sind deaktiviert.");
+                }
+            } catch (JSONException | RuntimeException unavailable) {
+                toast(activity, "Die Erinnerung konnte nicht eingerichtet werden.");
             }
-            clear(activity);
-            toast(activity, "Fotoerinnerungen bleiben aus. Benachrichtigungen sind deaktiviert.");
-        } catch (JSONException | RuntimeException unavailable) {
-            toast(activity, "Die Fotoerinnerung konnte nicht eingerichtet werden.");
         }
     }
 
@@ -123,60 +160,77 @@ public final class PhotoReminder extends BroadcastReceiver {
         Toast.makeText(c, text, Toast.LENGTH_LONG).show();
     }
 
-    private static void start(Activity activity, JSONArray list) throws JSONException {
-        clear(activity);
+    private static void start(Activity activity, Queue queue, JSONArray list) throws JSONException {
+        clear(activity, queue);
         NotificationManager manager = activity.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(
-                CHANNEL, "Foto des Tages", NotificationManager.IMPORTANCE_DEFAULT));
-        if (!enabled(activity, manager)) {
-            toast(activity, "Bitte Fotoerinnerungen in den Android-Einstellungen erlauben.");
+                queue.channel, queue.label, NotificationManager.IMPORTANCE_DEFAULT));
+        if (!enabled(activity, queue, manager)) {
+            toast(activity, "Bitte Benachrichtigungen in den Android-Einstellungen erlauben.");
             return;
         }
-        arm(activity, list);
+        arm(activity, queue, list);
     }
 
-    private static boolean enabled(Context c, NotificationManager m) {
-        NotificationChannel channel = m.getNotificationChannel(CHANNEL);
+    private static boolean enabled(Context c, Queue queue, NotificationManager m) {
+        NotificationChannel channel = m.getNotificationChannel(queue.channel);
         return !needsPermission(c) && m.areNotificationsEnabled() && channel != null
                 && channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 
-    private static PendingIntent alarm(Context c, int flags) {
-        return PendingIntent.getBroadcast(c, ID, new Intent(c, PhotoReminder.class).setAction(DUE),
+    private static PendingIntent alarm(Context c, Queue queue, int flags) {
+        return PendingIntent.getBroadcast(c, queue.id, new Intent(c, PhotoReminder.class).setAction(queue.action),
                 flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static void clear(Context c) {
-        prefs(c).edit().clear().apply();
-        PendingIntent old = alarm(c, PendingIntent.FLAG_NO_CREATE);
+    private static void clear(Context c, Queue queue) {
+        queue.prefs(c).edit().clear().apply();
+        PendingIntent old = alarm(c, queue, PendingIntent.FLAG_NO_CREATE);
         if (old != null) {
             c.getSystemService(AlarmManager.class).cancel(old);
             old.cancel();
         }
-        c.getSystemService(NotificationManager.class).cancel(ID);
+        c.getSystemService(NotificationManager.class).cancel(queue.id);
     }
 
-    private static void arm(Context c, JSONArray list) throws JSONException {
+    private static void arm(Context c, Queue queue, JSONArray list) throws JSONException {
         if (list.length() == 0) {
-            prefs(c).edit().remove(ACTIVE).apply();
+            queue.prefs(c).edit().remove(ACTIVE).apply();
             return;
         }
         long next = list.getJSONObject(0).getLong("zeit");
-        c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP, next, alarm(c, PendingIntent.FLAG_UPDATE_CURRENT));
-        prefs(c).edit().putString(ACTIVE, list.toString()).apply();
+        AlarmManager alarms = c.getSystemService(AlarmManager.class);
+        PendingIntent operation = alarm(c, queue, PendingIntent.FLAG_UPDATE_CURRENT);
+        boolean exact = false;
+        if (queue == Queue.MEETING) {
+            try {
+                if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+                    alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, operation);
+                    exact = true;
+                }
+            } catch (SecurityException unavailable) {
+                // Permission may be revoked after checking. Never send anyone to special settings.
+            }
+        }
+        if (!exact) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, operation);
+        queue.prefs(c).edit().putString(ACTIVE, list.toString()).apply();
     }
 
     @Override public void onReceive(Context c, Intent intent) {
         String action = intent.getAction();
-        if (!DUE.equals(action) && !Intent.ACTION_BOOT_COMPLETED.equals(action)
-                && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) return;
-        String saved = prefs(c).getString(ACTIVE, null);
+        boolean restart = Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
+        for (Queue queue : Queue.values())
+            if (restart || queue.action.equals(action)) process(c, queue);
+    }
+
+    private static void process(Context c, Queue queue) {
+        String saved = queue.prefs(c).getString(ACTIVE, null);
         if (saved == null) return;
         try {
             NotificationManager m = c.getSystemService(NotificationManager.class);
-            if (!enabled(c, m)) {
-                clear(c);
+            if (!enabled(c, queue, m)) {
+                clear(c, queue);
                 return;
             }
             long now = System.currentTimeMillis();
@@ -184,25 +238,27 @@ public final class PhotoReminder extends BroadcastReceiver {
             JSONObject due = null;
             while (list.length() > 0 && list.getJSONObject(0).getLong("zeit") <= now)
                 due = (JSONObject) list.remove(0);
-            arm(c, list);
+            arm(c, queue, list);
             // Do not catch up with a backlog after a restart or long battery-saving delay.
-            if (due == null || now - due.getLong("zeit") > 4 * HOUR) return;
+            if (due == null) return;
+            long late = now - due.getLong("zeit");
+            if (late >= (queue == Queue.MEETING ? LEAD : 4 * HOUR)) return;
             Intent open = new Intent().setClassName(c, c.getPackageName() + ".MainActivity")
-                    .putExtra("ziel", "foto")
+                    .putExtra("ziel", queue.target)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            PendingIntent tap = PendingIntent.getActivity(c, ID, open,
+            PendingIntent tap = PendingIntent.getActivity(c, queue.id, open,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             int icon = c.getResources().getIdentifier("lotus_mono", "drawable", c.getPackageName());
             String body = due.getString("text");
-            m.notify(ID, new Notification.Builder(c, CHANNEL)
+            m.notify(queue.id, new Notification.Builder(c, queue.channel)
                     .setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_menu_camera)
                     .setContentTitle(due.getString("titel")).setContentText(body)
                     .setStyle(new Notification.BigTextStyle().bigText(body))
                     .setVisibility(Notification.VISIBILITY_SECRET)
-                    .setTimeoutAfter(6 * HOUR).setAutoCancel(true).setContentIntent(tap).build());
+                    .setTimeoutAfter(queue == Queue.MEETING ? LEAD - late : 6 * HOUR).setAutoCancel(true).setContentIntent(tap).build());
         } catch (JSONException | RuntimeException unavailable) {
             // A revoked permission or invalid stored list must not crash the receiver.
-            prefs(c).edit().remove(ACTIVE).apply();
+            queue.prefs(c).edit().remove(ACTIVE).apply();
         }
     }
 }

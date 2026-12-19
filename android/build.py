@@ -48,7 +48,7 @@ def prepare(assets, trip, duo):
         relay = config['url']
         code = assets / 'app.js'
         src = code.read_text(encoding="utf-8")
-        src = src.replace('Es gibt keine automatische Synchronisierung zwischen Geräten und keine App-Analyse.',
+        src = src.replace('Nur wenn ihr zwei Handys koppelt, werden Fotopass und gemeinsame Spiele verschlüsselt abgeglichen.',
             'Erst mit „Zu zweit“ können zwei Handys Fotos, Bildunterschriften und Zitate aus dem Fotopass sowie gemeinsame Spielstände abgleichen. Diese Inhalte werden auf den Geräten verschlüsselt. Der Online-Dienst speichert die verschlüsselten Daten, die Gerätezuordnung und technische Nutzungsdaten wie Zeitpunkte und Dateigrößen. Mit „Verbindung lösen“ beendet ihr die Freigabe und entfernt die Daten aus dem gemeinsamen Speicher. Eigene Tagebuchnotizen, die übrige Galerie und der Standort werden nicht synchronisiert.')
         src = src.replace('Eure Fotos und Notizen bleiben auf diesem Handy.',
             'Eigene Notizen bleiben lokal. Ein verbundener Fotopass gleicht sich bei geöffnetem Lotus mit Internet ab.')

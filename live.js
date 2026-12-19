@@ -93,6 +93,10 @@
     if (pending.has(key)) return pending.get(key);
     const saved = read(key, parse, ttl);
     if (saved && !refresh && !saved.stale) return saved;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (saved) return { ...saved, stale: true };
+      throw new Error('Offline');
+    }
     const request = fetchJSON(url).then(raw => {
       const {data, expires} = parse(raw);
       const fetched = Date.now();

@@ -190,7 +190,7 @@
   function punktSetzen(p) {
     store.set('treffpunkt', p);
     // Wenn die Android-Hülle das kann, kommt die Erinnerung auch bei geschlossener App. null löscht sie.
-    try { window.LotusAndroid?.treffpunkt?.(p && p.um ? JSON.stringify({ zeit: p.um - 10 * 6e4, titel: 'In zehn Minuten am Treffpunkt', text: 'Um ' + uhrzeit(p.um) + ' geht es weiter. Antippen für den Weg zurück.', ziel: 'treffpunkt' }) : ''); } catch { /* Hülle ohne diese Funktion */ }
+    try { window.LotusAndroid?.treffpunkt?.(p && p.um ? JSON.stringify({ zeit: p.um - 10 * 6e4, titel: 'Zeit für den Treffpunkt', text: 'Um ' + uhrzeit(p.um) + ' geht es weiter. Antippen für den Weg zurück.', ziel: 'treffpunkt' }) : ''); } catch { /* Hülle ohne diese Funktion */ }
     dispatchEvent(new Event('reise:treffpunkt'));
   }
 
@@ -236,9 +236,10 @@
       super.disconnectedCallback();
       clearInterval(this.takt); removeEventListener('deviceorientationabsolute', this.dreh); this.halt();
     }
-    halt() { if (this.wache !== undefined) navigator.geolocation.clearWatch(this.wache); this.wache = undefined; }
+    halt() { this.stopFix?.(); if (this.wache !== undefined) navigator.geolocation.clearWatch(this.wache); this.wache = undefined; }
 
     zeige() {
+      this.warDa = undefined;
       const p = punktLesen();
       if (!p) {
         this.halt();
@@ -266,7 +267,11 @@
       this.$('input[type=file]').addEventListener('change', async e => {
         const f = e.target.files[0];
         if (!f) return;
-        try { punktSetzen({ ...punktLesen(), bild: await kleinesBild(f) }); } catch { /* Bild unlesbar, der Platz bleibt gemerkt */ }
+        try {
+          const bild = await kleinesBild(f), q = punktLesen();
+          if (!q || q.seit !== p.seit || !this.isConnected) return;
+          punktSetzen({ ...q, bild });
+        } catch { /* Bild unlesbar, der Platz bleibt gemerkt */ }
         this.zeige();
       });
       this.beiKlick('[data-weg]', () => { punktSetzen(null); this.zeige(); });
@@ -279,20 +284,30 @@
       const fehler = t => { el.disabled = false; el.textContent = 'Noch einmal versuchen'; meldung.textContent = t; meldung.hidden = false; };
       if (!navigator.geolocation) return fehler('Dieses Gerät gibt keinen Standort weiter.');
       // Bis zu 12 Sekunden lang die genaueste Messung nehmen, bei guter Genauigkeit sofort.
-      let beste = null, fertig = false, w;
+      let beste = null, fertig = false, w, t;
+      const stop = () => {
+        if (fertig) return;
+        fertig = true;
+        clearTimeout(t);
+        if (w !== undefined) navigator.geolocation.clearWatch(w);
+        this.stopFix = null;
+      };
+      this.stopFix = stop;
       const ende = () => {
         if (fertig) return;
-        fertig = true; navigator.geolocation.clearWatch(w); clearTimeout(t);
+        stop();
+        if (!this.isConnected) return;
         if (!beste) return fehler('Kein GPS-Signal. Geht kurz ins Freie, weg von hohen Mauern, und versucht es noch einmal.');
         this.ort = { lat: beste.latitude, lon: beste.longitude, genau: beste.accuracy };
         punktSetzen({ lat: beste.latitude, lon: beste.longitude, genau: beste.accuracy, seit: Date.now(), um: null, bild: '' });
         if (navigator.vibrate) navigator.vibrate(40);
         if (this.isConnected) this.zeige();
       };
-      const t = setTimeout(ende, 12000);
-      w = navigator.geolocation.watchPosition(({ coords: c }) => { if (!beste || c.accuracy < beste.accuracy) beste = c; if (c.accuracy <= 20) ende(); }, e => {
-        if (e.code === 1) { fertig = true; clearTimeout(t); fehler('Die App darf den Standort noch nicht sehen. Öffnet am Handy Einstellungen, Apps, Lotus, Berechtigungen, und erlaubt den Standort.'); }
+      t = setTimeout(ende, 12000);
+      w = navigator.geolocation.watchPosition(({ coords: c }) => { if (fertig || !this.isConnected) return; if (!beste || c.accuracy < beste.accuracy) beste = c; if (c.accuracy <= 20) ende(); }, e => {
+        if (e.code === 1 && !fertig) { stop(); if (this.isConnected) fehler('Die App darf den Standort noch nicht sehen. Öffnet am Handy Einstellungen, Apps, Lotus, Berechtigungen, und erlaubt den Standort.'); }
       }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+      if (fertig && w !== undefined) navigator.geolocation.clearWatch(w);
     }
 
     suche() {

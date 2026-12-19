@@ -1,0 +1,24 @@
+/* A night on the bay, shared by the private download and the first letter. */
+.nightView{position:relative;display:block;width:100%;isolation:isolate;overflow:hidden;background:#103f40;container-type:inline-size}
+.nightView .lotusNight{display:block;width:100%;height:auto;max-height:none;aspect-ratio:640/326}
+.nightView .winterTitle{position:absolute;left:6.7%;top:21%;color:#fff3ce;margin:0;font:400 clamp(23px,7.9vw,40px)/1.01 Fraunces,Georgia,serif;font-size:clamp(21px,8.35cqw,42px);letter-spacing:-.043em;text-shadow:0 2px 6px #002a3180;text-align:left;outline:0}
+.winterTitle span{display:block;letter-spacing:-.022em;color:#ffdc91;font-size:.82em;margin-bottom:.07em}
+.winterLamp{transform-origin:0 -80px}
+.winterGlint{transform-origin:0 0}
+@media (prefers-reduced-motion:no-preference){
+ .openGift .winterLamp{animation:lotusSwing 2.95s ease-in-out both}
+ .openGift .secondLamp{animation-delay:.09s;animation-duration:2.55s}
+ .openGift .winterSampan{animation:lotusSail 3.2s cubic-bezier(.15,.55,.3,1) both}
+ .openGift .winterLight{animation:lotusGleam 1.45s ease alternate 2}
+ .openGift .winterMoon{animation:lotusRise 2.1s cubic-bezier(.15,.6,.35,1) both}
+ .openGift .winterComet{animation:lotusStar 1.28s .18s ease-out both}
+ .openGift .winterGlint{animation:lotusShine 1.65s ease both}
+ .openGift .winterTitle{animation:lotusGreet .65s ease-out both}
+}
+@keyframes lotusSwing{0%{transform:rotate(-8deg)}34%{transform:rotate(5deg)}63%{transform:rotate(-2.2deg)}85%{transform:rotate(1deg)}100%{transform:rotate(0)}}
+@keyframes lotusSail{0%{transform:translate(58px,2px)}35%{transform:translate(26px,-2px)}70%{transform:translate(7px,1px)}100%{transform:translate(0)}}
+@keyframes lotusShine{0%,100%{opacity:.9;transform:scale(1)}22%{opacity:.4;transform:scale(.62)}57%{opacity:1;transform:scale(1.43) rotate(12deg)}}
+@keyframes lotusGleam{0%{opacity:.5;transform:translateX(6px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes lotusRise{from{transform:translateY(37px);opacity:.55}to{transform:translateY(0);opacity:1}}
+@keyframes lotusStar{0%{transform:translate(-80px,-26px);opacity:0}32%{opacity:1}100%{transform:translate(252px,44px);opacity:0}}
+@keyframes lotusGreet{0%{transform:translateY(8px);opacity:.3}100%{transform:translateY(0);opacity:1}}

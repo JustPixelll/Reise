@@ -129,7 +129,11 @@
         (lager.bilder.length ? '<p>Welches Foto soll verreisen?</p><div class="fotos">' + lager.bilder.slice().reverse().slice(0, 60).map(b => '<button data-b="' + b.id + '" aria-label="Foto auswählen"><img loading="lazy" alt="" src="' + lager.klein(b) + '"></button>').join('') + '</div><p>Oder ein gezeichnetes Motiv:</p>'
           : '<p>Sobald ihr Fotos im Fotopass habt, könnt ihr sie hier verschicken. Bis dahin gibt es diese Motive.</p>') +
         '<div class="fotos orte">' + orte.map(o => '<button data-o="' + o + '"><img loading="lazy" alt="" src="' + ortsbild(o) + '"><span>' + ORTE.find(x => x.id === o).name + '</span></button>').join('') + '</div>';
-      innen.querySelectorAll('[data-b]').forEach(el => el.addEventListener('click', () => this.schreibe(this.ausFoto(lager.bilder.find(b => b.id === el.dataset.b)))));
+      innen.querySelectorAll('[data-b]').forEach(el => el.addEventListener('click', () => {
+        const b = lager.bilder.find(x => x.id === el.dataset.b);
+        if (!b) return this.waehle();
+        this.schreibe(this.ausFoto(b));
+      }));
       innen.querySelectorAll('[data-o]').forEach(el => el.addEventListener('click', () => this.schreibe({ bild: null, ort: el.dataset.o, tag: h, text: '' })));
       this.d.scrollTop = 0;
     }
@@ -166,7 +170,7 @@
           const c = await zeichne(k), blob = await new Promise((ok, nein) => c.toBlob(b => b ? ok(b) : nein(new Error('leer')), 'image/jpeg', .9));
           const e = await datei(blob, 'Postkarte_' + k.ort + '_' + k.tag + '.jpg', 'teilen');
           meldung.textContent = e === 'abgebrochen' ? 'Nicht verschickt. Die Karte wartet hier.' : e === 'gesichert' ? 'Die Karte liegt bei euren Downloads.' : 'Gute Reise, kleine Karte.';
-        } catch { meldung.textContent = 'Das hat nicht geklappt. Bitte noch einmal versuchen.'; }
+        } catch (e) { meldung.textContent = e.code === 'androidVersion' ? e.message : 'Das hat nicht geklappt. Bitte noch einmal versuchen.'; }
         los.disabled = false;
       });
       this.d.scrollTop = 0;

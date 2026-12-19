@@ -41,3 +41,9 @@ Der Abgleich verwendet direkt REISE_FOTOBUCH.daten und das Event reise:fotobuch.
 Sprachkurs und Fun Facts aus den jeweiligen Claude-Zweigen sind zusammen mit dem neuen Quizduell eingebunden. Für einen zuverlässigen Start ohne Netz werden die drei Quizdateien direkt geladen. Die gemeinsame Runde verwendet die neuen Fragen über REISE_QUIZ.einfach und die Abbildungen über REISE_QUIZ_BILDER.html. Unter „Zu zweit“ gibt es einen Einzeltest ohne Platzbelegung.
 
 Bitte bei weiteren Änderungen vom aktuellen main ausgehen und die neuen Module, die Reihenfolge der Skripte und beide Schnittstellen in claude/module.js erhalten. Bei einem neuen Build die Versionsnummer gegenüber der letzten verteilten APK erhöhen.
+
+## Android 1.3
+
+Die Beiträge zu Mitbringseln, Wunschliste, Postkarten, Zahlhilfe, Abendkarte und Treffpunkt sind integriert. Der Weihnachtsgruß erscheint beim ersten Start. Er bleibt über die Reisepost erreichbar. Die Downloadseite verwendet dieselbe Illustration aus `weihnacht.js` und `weihnacht.css` und hat ihren eigenen lokalen Schalter für den ersten Aufruf. Beide Dateien müssen beim Veröffentlichen auch im Stammverzeichnis der Downloadseite liegen.
+
+Die Treffpunkt-Erinnerung ist von Fotoerinnerungen unabhängig. Eine Änderung der Uhrzeit ersetzt die vorige Erinnerung. Die Funktion darf auch bei verweigerten Benachrichtigungen oder ohne Netz weiterlaufen.

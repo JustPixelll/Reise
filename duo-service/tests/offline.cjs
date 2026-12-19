@@ -172,6 +172,13 @@ async function languages(app){
  assert.equal(w.lotusBack(),false);assert(speech.length>=3);check();
  console.log('PASS 21 lessons completed, three refreshers, three 2-person practice rounds, phrase lookup and speech bridge, nested Android back.');
 }
+async function waitForHistory(done){
+ for(let attempt=0;attempt<100;attempt++){
+   if(done())return;
+   await delay(10);
+ }
+ assert.fail('Navigation did not settle');
+}
 async function facts(app){
  const {w,d,q,tap,back}=app,prev=w.lotusBack;
  const card=q('reise-funfacts').shadowRoot;
@@ -188,17 +195,28 @@ async function facts(app){
    if(country==='gemerkt')assert.equal(feed.liste.length,1);
    else assert(feed.liste.every(x=>x.land===country));
  }
- back();await delay(50);assert(!f.querySelector('dialog[open]'));assert.equal(w.lotusBack,prev);assert(!w.history.state.funfacts);
+ back();await waitForHistory(()=>!w.history.state.funfacts);assert(!f.querySelector('dialog[open]'));assert.equal(w.lotusBack,prev);assert(!w.history.state.funfacts);
  assert.equal(d.documentElement.style.overflow,'');
  tap('nav:more');tap('funfacts');assert(f.querySelector('dialog[open]'));
- w.history.back();await delay(50);assert(!f.querySelector('dialog[open]'));assert.equal(w.lotusBack,prev);
+ w.history.back();await waitForHistory(()=>!w.history.state.funfacts);assert(!f.querySelector('dialog[open]'));assert.equal(w.lotusBack,prev);
  assert(q('.tools'));tap('nav:home');assert.equal(w.lotusBack(),false);
  console.log('PASS Fun Facts,',count,'cards, home, Mehr, favorites, country filter, hardware and history back.');
 }
 (async()=>{
  const app=phone();
  try{
-   assert(app.q('#sheet[open]'));app.back();
+   assert(app.q('#sheet[open].nightSheet .winterTitle'));
+   const reopened=phone({...app.w.localStorage});
+   try{
+     assert(!reopened.q('#sheet[open]'));
+     reopened.tap('greeting');
+     assert(reopened.q('#sheet[open].nightSheet .winterSampan'));
+     reopened.back();
+     reopened.tap('spiele');
+     assert(!reopened.q('#sheet.nightSheet'));
+     assert(reopened.q('reise-spiele'));
+   }finally{reopened.w.close();}
+   app.back();
    await quizTest(app);await languages(app);await facts(app);
    assert.equal(network.length,0);check();console.log('PASS cold launch, no network requests.');
  }finally{app.w.close();}

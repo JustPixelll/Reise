@@ -14,6 +14,15 @@
     status.textContent = 'Bitte öffnet die Karte mit einem aktuellen Chrome-Browser.';
     return;
   }
+  // The QR contains a private fragment. Only a yes/no flag is kept on the download page.
+  try {
+    if (window.lotusNight && !localStorage.getItem('lotus:androidWelcome')) {
+      const cover = document.getElementById('giftCover');
+      cover.className = 'nightView openGift';
+      cover.innerHTML = window.lotusNight()+'<div class="winterTitle"><span>Frohe </span>Weihnachten</div>';
+      localStorage.setItem('lotus:androidWelcome', '1');
+    }
+  } catch { /* No storage required to install. */ }
   async function prepare() {
     retry.hidden = true;
     status.textContent = 'Die persönliche App wird vorbereitet …';

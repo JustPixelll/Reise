@@ -93,7 +93,7 @@
  function mount(){
   if(!window.document||!screen?.isConnected)return;
   if(screen.querySelector('[data-duo-bar]'))return;
-  const home=screen.querySelector('.hero'),more=screen.querySelector('.tools');
+  const home=screen.querySelector('.hero:not(.short)'),more=screen.querySelector('.tools');
   const photo=screen.querySelector('reise-fotopass');
   const ref = home||more||photo;
   if(!ref)return;
@@ -107,6 +107,12 @@
   const menu=sheet.querySelector('reise-spiele');
   if(!menu)return;
   menu.insertAdjacentHTML('beforebegin','<div id="duo-games-open">'+button('game',ic('game')+' Auf zwei Handys spielen')+'<p class="duoFine">Oder unten auf einem Handy weiterspielen.</p></div>');
+  const block=menu.previousElementSibling,root=menu.shadowRoot;
+  if(root&&block){
+    const showMenu=()=>{block.hidden=!root.querySelector('[data-spiel]')};
+    showMenu();
+    new MutationObserver(showMenu).observe(root,{childList:true,subtree:true});
+  }
  }
  function redraw(){
   if(!link.state().paired)invitation='';

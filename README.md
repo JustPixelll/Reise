@@ -20,6 +20,7 @@ Ein privater Geschenklink öffnet den Reiseplan auf dem Gerät. Manche Mobilbrow
 - Vier Spiele für zwei. Das Quizduell auf einem Handy bietet acht Fragearten. Die Online-Runden verwenden je zehn bebilderte Multiple-Choice-Fragen aus demselben Bestand.
 - Sprachkurs mit sieben kurzen Lektionen für jedes der drei Länder, Wiederholungen und Übungen zu zweit.
 - Fun Facts zum Durchwischen im Vollbild, mit Quellen, Merkliste und ruhiger Musik aus dem Gerät. Funktioniert ohne Netz.
+- Mitbringsel: je Ort vier bis sechs Ideen mit Erkennungsmerkmalen, Fundort und Hinweisen für Koffer und Zoll, dazu eine Wunschliste.
 - Im Geschenkmodus zusätzlich eine Abendkarte mit Abfahrt, Wetter, Kleidung und Tipps für den nächsten Tag, Kalender, Tagesablauf, Taxi-Karten, Transfers, persönliche Briefe und ein Link zum Originalplan. Maßgeblich ist der Kalendertag in UTC+7. Alle Programmdaten bilden einen Planungsstand ab. Die App ruft keine Flugstatus- oder Buchungsänderungen ab.
 
 ## Lokal starten und prüfen
@@ -66,7 +67,7 @@ Siehe [AGENTS.md](AGENTS.md) und [CLAUDE.md](CLAUDE.md). Die Ortsillustrationen 
 
 ## Android-App
 
-Die APK nutzt Android System WebView. Sie enthält eigene Assets, arbeitet mit einer festen lokalen HTTPS-Herkunft und öffnet externe Seiten separat. Ab Android 8 (API 26), empfohlen wird ein aktuelles WebView. Es gibt keine Hintergrundaktualisierung des Programms. Die App benötigt beim ersten Start kein Netz. Nur für Wetter und Kurse werden nach einer Aktion externe Daten abgefragt.
+Die APK nutzt Android System WebView. Sie enthält eigene Assets, arbeitet mit einer festen lokalen HTTPS-Herkunft und öffnet externe Seiten separat. Ab Android 8 (API 26), empfohlen wird ein aktuelles WebView. Es gibt keine Hintergrundaktualisierung des Programms. Die App benötigt beim ersten Start kein Netz. Bei Internetzugang können die Startseite und die Abendkarte Wetter für den geplanten Reiseort laden. Kurse werden auf Anfrage geladen. Der Verbindungstest und der optionale Abgleich zu zweit nutzen den Lotus-Dienst.
 
 Die persönliche APK öffnet die enthaltene Reise direkt. Eine eigene Begrüßung erscheint beim ersten Start. Die Datumslogik der Reisepost ist eine Überraschung innerhalb der Oberfläche. **Wer die APK hat, kann den gesamten Plan und die Briefe lesen.** Die Datei gehört weder in dieses öffentliche Repository noch in Releases. QR-Code und APK nur vertraulich teilen.
 
