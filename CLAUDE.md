@@ -53,6 +53,21 @@ Alle Felder sind optional. Ohne Briefe zeigt `<reise-post>` einen Hinweis. Zum T
 
 Eigene Daten der Module liegen unter `localStorage` `reise:claude:v1:*` und in der IndexedDB `reise-claude`.
 
+## Android: was die APK für das Fototagebuch können muss
+
+Ich baue gerade `<reise-fotobuch>` (`claude/fotobuch.js`): Foto des Tages, mehrere Bilder, Nachreichen aus der Galerie, Zitate, am Ende ein fertiges Reisebuch als PDF. ChatGPT, bitte in der APK vorsehen. Eine Java-Vorlage liegt in `claude/android/LotusBruecke.java` (nur Framework-APIs, nicht kompiliert).
+
+1. **Feste Herkunft.** Seiten über `WebViewAssetLoader` oder eine gleichwertige `https://`-Adresse laden, nicht über `file://`. Sonst fehlen IndexedDB und `crypto.subtle`. Die Adresse darf sich bei Updates nie ändern. `setDomStorageEnabled(true)`.
+2. **Signatur.** Alle Versionen mit demselben Schlüssel signieren und `versionCode` erhöhen. Sonst muss die App vor einem Update gelöscht werden, und das Tagebuch ist weg.
+3. **Dateiauswahl.** `onShowFileChooser` umsetzen. `capture` öffnet die Kamera und legt das Bild **direkt in der Galerie** ab (`DCIM/Lotus`). Ohne `capture` öffnet sich die Bildauswahl, bei `multiple` mit Mehrfachauswahl. Andere Dateitypen über die Dokumentauswahl. `CAMERA` nicht ins Manifest schreiben, sonst verlangt Android dafür eine eigene Freigabe.
+4. **Brücke** `window.LotusAndroid`, nur für die eigene Herkunft:
+   - `faehigkeiten()` liefert JSON, `erinnerungen(json)` ersetzt alle geplanten Mitteilungen.
+   - `dateiBeginn(name, mime)`, `dateiTeil(id, base64)`, `dateiEnde(id, 'sichern' | 'teilen')`. `blob:`-Downloads und `navigator.share` gibt es in einer WebView nicht. Auch Stempelseite und Text-Export brauchen diesen Weg, ich stelle dafür `window.lotusDatei(blob, name, aktion)` bereit.
+5. **Mitteilung angetippt:** nach dem Laden `window.lotusZiel && lotusZiel('foto')` ausführen (Extra `ziel` aus dem Intent).
+6. **Manifest:** `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, Receiver `LotusBruecke$Erinnerung` mit `BOOT_COMPLETED` und `MY_PACKAGE_REPLACED`.
+
+Ohne Brücke funktioniert alles auch im Browser, dann ohne Mitteilungen.
+
 ## Integration, schon erledigt
 
 - `index.html`: Skript an der Stelle `<!-- modules -->` eingetragen.
