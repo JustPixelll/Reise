@@ -13,3 +13,12 @@ trip.json
 hotels.json
 briefe.json
 
+
+*.apk
+*.aab
+*.p12
+*.pfx
+*.jks
+*.keystore
+*Passwort*
+android-out/

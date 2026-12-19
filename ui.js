@@ -84,6 +84,7 @@ function placeSelect(sel,cmd){
  return `<select aria-label="Ort wählen" data-select="${cmd}">${ids.map(id=>`<option value="${id}"${id===sel?' selected':''}>${locs[id][0]}</option>`).join('')}</select>`;
 }
 function saveText(name,txt){
+ if(window.LotusAndroid)return window.LotusAndroid.exportDiary(txt);
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 

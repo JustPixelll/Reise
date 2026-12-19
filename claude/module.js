@@ -979,6 +979,10 @@
         const c = document.createElement('canvas');
         c.width = 1080; c.height = 1400;
         c.getContext('2d').drawImage(img, 0, 0);
+        if (window.LotusAndroid) {
+          window.LotusAndroid.exportPass(c.toDataURL('image/png').split(',')[1]);
+          return;
+        }
         const blob = await new Promise(r => c.toBlob(r, 'image/png'));
         const datei = new File([blob], 'Reisepass.png', { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [datei] })) { await navigator.share({ files: [datei] }); return; }
@@ -1078,10 +1082,12 @@
 
     connectedCallback() {
       super.connectedCallback();
-      if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); } catch { /* keine Stimmen */ } }
+      if (window.LotusAndroid) window.LotusAndroid.startVoices();
+      else if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); } catch { /* keine Stimmen */ } }
     }
 
     stimme(locale) {
+      if (window.LotusAndroid) return window.LotusAndroid.canSpeak(locale) ? { lang: locale } : null;
       try { return speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(locale.slice(0, 2))); } catch { return null; }
     }
 
@@ -1116,6 +1122,7 @@
       const d = this.dialog('<div class="inhalt"><p class="lokal" lang="' + (locale || '').slice(0, 2) + '">' + esc(p.local) + '</p>' + (p.say ? '<p class="laut">' + esc(p.say) + '</p>' : '') + '<p class="de">' + esc(p.de) + '</p>' + (p.allergie ? '<p class="warn">Bei Allergien immer auch die Reiseleitung nachfragen lassen.</p>' : '') + '</div><div class="tasten">' + (v ? '<button data-v>Vorsprechen</button>' : '') + '<button data-um>Umdrehen</button><button data-zu>Schließen</button></div>', 'zeig');
       d.querySelector('[data-um]').addEventListener('click', () => d.classList.toggle('um'));
       d.querySelector('[data-v]')?.addEventListener('click', () => {
+        if (window.LotusAndroid) return window.LotusAndroid.sayPhrase(p.local, v.lang);
         const u = new SpeechSynthesisUtterance(p.local);
         u.voice = v; u.lang = v.lang; u.rate = .8;
         speechSynthesis.cancel(); speechSynthesis.speak(u);

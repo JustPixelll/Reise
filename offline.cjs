@@ -17,7 +17,7 @@ function list(dir) {
   const items = [];
   for (const entry of fs.readdirSync(path.join(__dirname, dir), {withFileTypes: true})) {
     const name = entry.name;
-    if (name.startsWith('.') || exclude.test(name)) continue;
+    if (name === 'android' || name.startsWith('.') || exclude.test(name)) continue;
     const file = dir + name;
     if (entry.isDirectory()) items.push(...list(file + '/'));
     else if (entry.isFile() && file !== 'sw.js' && (file === 'index.html' || isAsset.test(file))) {

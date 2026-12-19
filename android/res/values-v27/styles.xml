@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LotusTheme" parent="BaseLotus">
+        <item name="android:navigationBarColor">@color/lotus_paper</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

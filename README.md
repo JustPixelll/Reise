@@ -57,3 +57,39 @@ Reisehinweise und Notrufnummern haben einen ausgewiesenen Stand. Bei Änderungen
 ## Mitwirkung
 
 Siehe [AGENTS.md](AGENTS.md) und [CLAUDE.md](CLAUDE.md). Die Ortsillustrationen sind eigens erstellte Reiseplakatmotive. Die Schriftarten Fraunces und DM Sans stehen unter der SIL Open Font License, siehe die beiden beiliegenden Lizenztexte.
+
+## Android-App
+
+Die APK nutzt Android System WebView. Sie enthält eigene Assets, arbeitet mit einer festen lokalen HTTPS-Herkunft und öffnet externe Seiten separat. Ab Android 8 (API 26), empfohlen wird ein aktuelles WebView. Es gibt keine Hintergrundaktualisierung des Programms. Die App benötigt beim ersten Start kein Netz. Nur für Wetter und Kurse werden nach einer Aktion externe Daten abgefragt.
+
+Die persönliche APK öffnet die enthaltene Reise direkt. Eine eigene Begrüßung erscheint beim ersten Start. Die Datumslogik der Reisepost ist eine Überraschung innerhalb der Oberfläche. **Wer die APK hat, kann den gesamten Plan und die Briefe lesen.** Die Datei gehört weder in dieses öffentliche Repository noch in Releases. QR-Code und APK nur vertraulich teilen.
+
+### Android erstellen
+
+Benötigt werden Python 3, Node 20+, ein JDK (getestet mit JDK 21), die Android SDK Platform 35 und Build Tools 35.0.0. Die Werkzeuge werden unter ANDROID_HOME gesucht. Alternativ können `--jar` und `--tools` die Pfade zu android.jar und build-tools/35.0.0 bestimmen. Der Build ist ohne Gradle und ohne zusätzliche Python-Pakete möglich.
+
+Für eine eigene Installation einmalig einen eigenen PKCS12-Signierschlüssel mit Alias lotus anlegen, etwa mit `keytool -genkeypair -storetype PKCS12 -keystore ../privat/lotus.p12 -alias lotus -keyalg RSA -keysize 4096 -validity 12000`. Das Passwort sicher außerhalb des Projekts aufbewahren. Der folgende Aufruf erwartet es als erste Zeile in einer eigens geschützten Textdatei.
+
+```sh
+node offline.cjs
+python3 android/build.py --keystore ../privat/lotus.p12 --password-file ../privat/passwort.txt --out ../privat/Lotus.apk
+```
+
+Ohne `--trip` erzeugt der Build einen allgemeinen Reiseführer. Für eine private, automatisch geöffnete Reise `--trip ../privat/trip.private.json` hinzufügen. Ziel und Eingaben müssen außerhalb des Projekts liegen. Der Build testet vorab den Webcode, erstellt und signiert die APK und prüft Signatur und Ausrichtung. Bei Updates denselben Signierschlüssel und Paketnamen behalten und die Versionsnummer erhöhen, etwa `--version-code 2 --version-name 1.0.1`. Ein vorhandenes Ausgabeziel wird nicht überschrieben.
+
+### Private Download-Karte
+
+In einem separaten HTTPS-Ausgabeverzeichnis liegen die normalen Website-Assets und unter android/ die Dateien index.html und download.js aus android/download/. Die verschlüsselte APK wird nur in der Ausgabe erzeugt.
+
+```sh
+node android/download/seal.cjs ../privat/Lotus.apk ../web/dist/android/lotus.bin ../privat/android.key
+```
+
+Der QR-Code verweist auf den Unterpfad `/android/#apk=` mit dem geheimen Wert von android.key dahinter. Der Download wird im Browser entschlüsselt. Schlüssel und unverschlüsselte APK nicht veröffentlichen. Die Datei android.key für Aktualisierungen derselben Karte aufbewahren. Die Installationsbestätigung übernimmt Android.
+
+### Android-Schnittstellen
+
+`MainActivity.java` stellt nur für lokale Inhalte ausgewählte Android-Funktionen bereit. Einträge und Bilder bleiben im App-Speicher, bis sie ausdrücklich gesichert oder geteilt werden. Die App öffnet die Systemauswahl für einzelne Bilder und die Dokumentablage für Exporte. Standortzugriff wird erst in der Notfallansicht auf Wunsch angefragt. Der Telefon-Link öffnet die Wählansicht. Eine Deinstallation löscht die lokalen App-Daten.
+
+Die optionale Fotobuch-Schnittstelle unterstützt Kamerabilder über die Systemkamera, Dateiexport und Teilen ab Android 10. Das Buildskript ergänzt den Empfänger und die Berechtigungen für lokale Erinnerungen nur bei mitgeliefertem Fotobuch. Die Brücke unterstützt ausschließlich die von der App benötigten Dateitypen. Das Beispiel unter claude/android wird nicht mitkompiliert.
+

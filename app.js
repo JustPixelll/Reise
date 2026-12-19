@@ -1,6 +1,7 @@
 
 'use strict';
 const has=key=>!!customElements.get('reise-'+key);
+const inAndroid=!!window.LotusAndroid;
 let firstDay=here(), temporary=false, accessValue=null;
 const pendingNotes=new Map();
 const noteText=k=>pendingNotes.has(k)?pendingNotes.get(k):get(k,'');
@@ -175,7 +176,7 @@ function more(){
  if(trip)actions.unshift(['hotel:'+stop(),'Hotel & Taxi','taxi'],['flights','Flüge & Transfers','plane'],['letters','Reisepost','mail']);
  if(has('spiele'))actions.push(['spiele','Spiele für zwei','game']);
  if(has('pass'))actions.push(['pass','Reisepass','pass']);
- actions.push(['install','Offline & Installation','download'],['about','Datenschutz & Quellen','info']);
+ actions.push(['install',inAndroid?'Offline nutzen':'Offline & Installation','download'],['about','Datenschutz & Quellen','info']);
  if(window.LOTUS_GIFT)actions.push(trip?['lock','Reise sperren','lock']:['unlock','Geschenk öffnen','gift']);
  return pageIntro('Reisehelfer','Für unterwegs')+clockPanel()+`<div class="tools">${actions.map(([a,t,i])=>action(a,t,i,'tile')).join('')}</div>`;
 }
@@ -189,7 +190,7 @@ function statusText(){
  for(const el of document.querySelectorAll('[data-status]'))el.textContent=temporary?'Nur vorübergehend':offlineOk?'Offline bereit':offlineIssue?'Offline prüfen':'Offline nutzen';
 }
 async function offline(){
- if(location.protocol==='file:'){offlineOk=true;statusText();return}
+ if(inAndroid||location.protocol==='file:'){offlineOk=true;statusText();return}
  const timeout=setTimeout(()=>{if(!offlineOk){offlineIssue=true;statusText()}},18000);
  try{
   await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
@@ -200,6 +201,14 @@ async function offline(){
  }catch{clearTimeout(timeout);offlineIssue=true;statusText()}
 }
 function install(){
+ if(inAndroid){
+  popup('Offline bereit',`<section class="post"><div class="eyebrow">${ic('lotus')} Lotus für Android</div><h3>Auch im Flugmodus</h3>
+  <p>Alle Reisetage, Adressen, Briefe, Sprachkarten, Spiele und Notrufnummern sind in der App gespeichert.</p>
+  <p>Neue Wetterdaten, Wechselkurse und externe Karten brauchen Internet. Für Anrufe braucht ihr Telefonempfang.</p>
+  <p>Eure Fotos und Notizen bleiben auf diesem Handy. Vor dem Löschen der App wichtige Erinnerungen separat sichern.</p></section>
+  ${action('close','Verstanden','check','pill dark')}`);
+  return;
+ }
  popup('Unterwegs ohne Internet',`<h3 data-status></h3><p>${temporary?'Die Reise konnte nicht dauerhaft gespeichert werden. Prüft die Speicherfreigabe.':location.protocol==='file:'?'Ihr nutzt die heruntergeladene Datei. Bewahrt sie auf dem Gerät auf.':offlineOk?'Alle App-Dateien sind in diesem Browser gespeichert. Öffnet die App zur Probe im Flugmodus.':'Öffnet diese Seite einmal mit guter Verbindung und wartet auf „Offline bereit“. Bei Problemen im normalen Browser neu laden und freien Speicher prüfen.'}</p>
  <p>Der Ortsführer, die Notfallkarten und ein bereits geöffnetes Geschenk sind dann auch ohne Internet verfügbar. Frisches Wetter, neue Kurse und Kartenlinks brauchen Netz. Telefonate benötigen Telefonempfang.</p>
  ${location.protocol!=='file:'?`<h3>Zum Startbildschirm</h3><p><b>iPhone</b> · In Safari „Teilen“ und „Zum Home-Bildschirm“ wählen. Dann über das neue Symbol öffnen.</p><p><b>Android</b> · In Chrome im Menü „Zum Startbildschirm hinzufügen“ oder „App installieren“ wählen.</p>
@@ -210,8 +219,9 @@ function install(){
 }
 function about(){
  popup('Datenschutz & Quellen',`<p>Lotus speichert Notizen, Merkliste, selbst gewählte Fotos und Fortschritt lokal. Sichert Wichtiges zusätzlich außerhalb der App. Es gibt keine automatische Synchronisierung zwischen Geräten und keine App-Analyse.</p>
- <p>Das Öffnen des Geschenklinks entschlüsselt den Reiseplan auf dem Gerät. Der Schlüssel bleibt im lokalen Browserspeicher, bis ihr die Reise sperrt oder die Website-Daten entfernt. Wer die Karte oder den vollständigen Link hat, kann den Plan lesen.</p>
- <p>Beim Aufruf der App erhält der Webhost technisch notwendige Verbindungsdaten. Erst bei Nutzung des Wetterberichts geht der ausgewählte Ort an Open-Meteo. Der Rechner fragt bei ExchangeRate-API die Eurokurse ab. Der eingegebene Betrag bleibt auf dem Gerät.</p>
+ ${inAndroid?`<p>Der Reiseplan ist Teil der Installationsdatei. Gebt die Datei und den QR-Code nur an Personen weiter, die den Plan lesen dürfen. Die App startet ohne Internetverbindung. Sie kann vorhandene Offline-Stimmen des Geräts verwenden.</p>`:`<p>Das Öffnen des Geschenklinks entschlüsselt den Reiseplan auf dem Gerät. Der Schlüssel bleibt im lokalen Browserspeicher, bis ihr die Reise sperrt oder die Website-Daten entfernt. Wer die Karte oder den vollständigen Link hat, kann den Plan lesen.</p>
+ <p>Beim Aufruf der App erhält der Webhost technisch notwendige Verbindungsdaten.</p>`}
+ <p>Erst bei Nutzung des Wetterberichts geht der ausgewählte Ort an Open-Meteo. Der Rechner fragt bei ExchangeRate-API die Eurokurse ab. Der eingegebene Betrag bleibt auf dem Gerät.</p>
  <p>GPS wird nur auf Anforderung in der Notfallhilfe verwendet. Karten, Anrufe, der Reiseplan bei Wetu und externe Quellen öffnen die jeweiligen fremden Dienste.</p>
  <p>Programm und Abholungen bei der Reiseleitung bestätigen. Quellen findet ihr beim jeweiligen Ort, Wetterbericht und Notfallkontakt. Die Illustrationen sind künstlerische Ansichten.</p>
  <p>Schriften unter SIL Open Font License 1.1 · DM Sans und Fraunces. ${link('https://open-meteo.com/','Open-Meteo','','source')} · ${link('https://www.exchangerate-api.com/','ExchangeRate-API','','source')}</p>`);
@@ -233,7 +243,7 @@ function letters(){
  plan().map((d,i)=>action('letterAt:'+i,`<span>${dateFmt(isoAt(i))}</span><strong>${locs[d.id][0]}</strong>`,'mail','dayRow')).join(''));
 }
 function greeting(){
- popup('Frohe Weihnachten',`<section class="post"><span class="eyebrow">${ic('heart')} Für ${esc(trip.name)}</span><p>${esc(trip.greeting)}</p><em>Euer ${esc(trip.from)}</em></section><div class="row">${action('close','Reise ansehen','compass','pill dark')}${action('letters','Alle Tagesbriefe','mail')}</div>`);
+ popup('Frohe Weihnachten',`${inAndroid?'<img class="letterArt" alt="" src="bucht.webp">':''}<section class="post"><span class="eyebrow">${ic('heart')} Für ${esc(trip.name)}</span><p>${esc(trip.greeting)}</p><em>Euer ${esc(trip.from)}</em></section><div class="row">${action('close','Reise ansehen','compass','pill dark')}${action('letters','Alle Tagesbriefe','mail')}</div>`);
 }
 function unlockForm(problem=false){
  popup('Geschenk öffnen',`<p>Scannt den QR-Code der Geschenkkarte oder fügt den vollständigen privaten Link hier ein. Der Reiseplan wird auf diesem Gerät gespeichert.</p><form id="unlockForm"><label>Geschenklink<input type="password" id="giftInput" autocomplete="off" spellcheck="false" required></label><p class="error" role="alert">${problem?'Öffnen fehlgeschlagen. Prüft den vollständigen Geschenklink und verwendet einen aktuellen Browser.':''}</p><button class="pill dark">Reise öffnen</button></form>`);
@@ -325,11 +335,31 @@ function tick(){
 setInterval(tick,20000);
 window.addEventListener('pageshow',tick);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+// Android calls this before using WebView history. Close the topmost dialog first.
+if(inAndroid) {
+ window.lotusBack=()=>{
+  if(!sheet.open)return false;
+  const inner=Array.from(sheet.querySelectorAll('*'),el=>el.shadowRoot?.querySelector('dialog[open]')).find(Boolean);
+  (inner||sheet).close();
+  return true;
+ };
+ document.addEventListener('click',e=>{
+  const a=e.composedPath().find(el=>el?.tagName==='A');
+  if(a)a.target='_self';
+ },true);
+}
 function boot(){
  const fragment=location.hash.match(/^#gift=([^&]+)/)?.[1];
  if(fragment){try{history.replaceState(null,'',location.pathname+location.search)}catch{ /* embedded browser */ }}
  const key=fragment||get('access');
- if(window.LOTUS_LOCAL){trip=window.LOTUS_LOCAL;adaptTrip();day=nowIndex();draw()}
+ if(window.LOTUS_LOCAL){
+  trip=window.LOTUS_LOCAL;
+  adaptTrip();day=nowIndex();place=stop();draw();remember(true);
+  if(inAndroid&&!get('greetingSeen:'+trip.start)){
+   greeting();
+   sheet.addEventListener('close',()=>keep('greetingSeen:'+trip.start,true),{once:true});
+  }
+ }
  else if(window.LOTUS_GIFT&&key)openTrip(key);
  else draw();
  offline();

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#103f40">
+<link rel="icon" href="/lotus.svg" type="image/svg+xml">
+<title>Lotus für Android</title>
+<style>
+@font-face{font-family:Fraunces;src:url(/Fraunces_400Regular.woff)}
+@font-face{font-family:DM;src:url(/DMSans_400Regular.woff)}
+@font-face{font-family:DM;src:url(/DMSans_700Bold.woff);font-weight:bold}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 12px 40px;color:#103f40;background:#e8efeb;font:17px/1.5 DM,system-ui,sans-serif}
+main{width:min(100%,500px);margin:auto;background:#fffcf5;border-radius:26px;overflow:hidden;box-shadow:0 12px 45px #103f4018}
+img{display:block;width:100%;height:clamp(135px,27vh,240px);object-fit:cover;object-position:50% 63%}
+section{padding:24px clamp(20px,6vw,36px) 28px}
+h1{font:400 clamp(30px,8.5vw,41px)/1.12 Fraunces,Georgia,serif;letter-spacing:-.04em;margin:8px 0 12px}
+small{font-size:14px;letter-spacing:.14em;color:#a04128;font-weight:700}
+p{margin:12px 0}
+a,button{display:flex;justify-content:center;align-items:center;text-align:center;padding:15px 20px;width:100%;border-radius:16px;background:#103f40;color:white;border:0;text-decoration:none;font:700 18px/1.4 DM,system-ui;gap:12px;cursor:pointer;margin:18px 0}
+a:focus-visible,button:focus-visible{outline:3px solid #ca5028;outline-offset:3px}
+svg{width:24px;flex-shrink:0}
+ol{list-style:none;padding:0;counter-reset:step;margin:22px 0}
+li{counter-increment:step;position:relative;padding-left:40px;margin-bottom:16px}
+li:before{content:counter(step);position:absolute;left:0;top:-2px;border-radius:50%;width:30px;text-align:center;line-height:30px;color:#103f40;background:#e4efea;font-weight:bold}
+details{border-block-start:1px solid #d5dad6;padding-top:14px}
+summary{cursor:pointer;font-weight:bold}
+footer{color:#526a69;font-size:15px;margin-top:18px}
+[hidden]{display:none}
+@media(max-width:540px){body{padding:0;background:#fffcf5}main{border-radius:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<main>
+<img alt="Dschunken in der Abendsonne" src="/bucht.webp">
+<section>
+<small>LOTUS · ANDROID</small>
+<h1>Eure Reise wartet</h1>
+<p id="status" role="status">Die persönliche App wird vorbereitet …</p>
+<noscript>Bitte öffnet den QR-Code mit JavaScript in Chrome.</noscript>
+<a id="apk" hidden download="Lotus.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Lotus herunterladen</a>
+<button id="retry" hidden>Erneut versuchen</button>
+<div id="install" hidden>
+<ol>
+<li>Öffnet <b>Lotus.apk</b> in den Downloads eures Handys.</li>
+<li>Tippt auf <b>Installieren</b>, danach auf <b>Öffnen</b>.</li>
+<li>Der Reiseplan ist schon freigeschaltet. Ihr könnt sofort loslegen.</li>
+</ol>
+<details><summary>Android fragt nach einer Erlaubnis?</summary>
+<p>Wenn ihr der Quelle vertraut, erlaubt die Installation aus dieser Quelle für diesen Vorgang. Danach könnt ihr die Erlaubnis wieder ausschalten.</p>
+<p>Falls das Handy die Installation blockiert, lasst die Schutzfunktionen eingeschaltet und fragt nach der Version für den Browser.</p></details>
+</div>
+<footer>Die Karte und die Datei enthalten euren persönlichen Zugang. Bitte behaltet beides für euch.</footer>
+</section>
+</main>
+<script src="/android/download.js"></script>
+</body>
+</html>

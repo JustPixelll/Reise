@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lotus_teal">#103F40</color>
+    <color name="lotus_paper">#FBFAF6</color>
+    <style name="BaseLotus" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/lotus_teal</item>
+        <item name="android:windowBackground">@color/lotus_paper</item>
+        <item name="android:statusBarColor">@color/lotus_paper</item>
+        <item name="android:navigationBarColor">@color/lotus_teal</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="LotusTheme" parent="BaseLotus" />
+</resources>
