@@ -165,7 +165,15 @@
       await this.tu(['bilder', 'gross'], 'readwrite', (m, g) => { m.put(b); g.put(blob, b.id); });
       this.bilder.push(b); this.ordne();
     },
-    async aendere(b, zeit = Date.now()) { b.geaendert = zeit; await this.tu(['bilder'], 'readwrite', s => s.put(b)); this.ordne(); melde(); },
+    async aendere(b, zeit = Date.now()) {
+      // Das andere Handy kann während des Bearbeitens das Bild samt Original entfernen.
+      b.geaendert = zeit;
+      await this.tu(['bilder'], 'readwrite', s => {
+        const r = s.get(b.id);
+        r.onsuccess = () => { if (r.result) s.put(b); };
+      });
+      this.ordne(); melde();
+    },
     async merkeWeg(id, art, zeit = Date.now()) {
       const g = { id, art, zeit };
       await this.tu(['geloescht'], 'readwrite', s => s.put(g));
@@ -302,7 +310,10 @@
       const passt = zeit && (!t || (zeit.slice(0, 10) >= von && zeit.slice(0, 10) <= bis));
       const tag = opt.tag || (t && passt ? zeit.slice(0, 10) : opt.ersatz || heute());
       if (!opt.tag && !opt.ersatz && !opt.auftrag && !opt.kamera && t && !passt) e.ohneDatum++;
-      const b = { id: neueId(), tag, wann: passt ? zeit : (/^\d/.test(tag) ? tag : jetzt.slice(0, 10)) + 'T23:00:00', b: teile.b, h: teile.h, g: teile.gross.size, klein: teile.klein, text: opt.text || '', wer: '', stern: false, auftrag: !e.neu.length ? opt.auftrag || '' : '', fp };
+      // Beide Handys erkennen dasselbe Original auch bei unabhängiger Offline-Auswahl.
+      const basis = fp && 'f' + fp.replace(':', 'x');
+      const id = basis && !lager.geloescht.some(g => g.id === basis) ? basis : neueId();
+      const b = { id, tag, wann: passt ? zeit : (/^\d/.test(tag) ? tag : jetzt.slice(0, 10)) + 'T23:00:00', b: teile.b, h: teile.h, g: teile.gross.size, klein: teile.klein, text: opt.text || '', wer: '', stern: false, auftrag: !e.neu.length ? opt.auftrag || '' : '', fp };
       try { await lager.legBild(b, teile.gross); e.neu.push(b); }
       catch { e.voll = true; break; }
     }
@@ -723,7 +734,7 @@
       this.male('<div class="deckel"><h2>Fotopass</h2><p>' + (hatNamen() ? esc(namen().join(' und ')) : 'für Entdecker') + '</p><div class="sammlung">' + ORTE.map(o => '<button data-zeig="' + o.id + '" class="' + (st[o.id] ? 'da' : '') + '" aria-label="' + o.name + (st[o.id] ? ', gestempelt' : ', noch ohne Stempel') + '"><svg viewBox="-2 -2 106 104">' + bild(o.motiv, true) + '</svg></button>').join('') + '</div><p style="margin-top:14px">' + (n === 1 ? 'Ein Foto' : n + ' Fotos') + ', ' + gestempelt + ' von 7 Stempeln</p></div>' +
         '<div class="zwei knoepfe"><button class="voll rot" data-buch' + (n ? '' : ' disabled') + '>Reisebuch</button><label class="leer">Nachreichen<input class="sr" type="file" accept="image/*" multiple data-galerie="{}"></label></div>' +
         '<reise-foto-heute nackt></reise-foto-heute><h2>Eure Orte</h2>' + gruppen.map(ortHtml).join('') +
-        '<section class="fuss"><h3>Zwei Handys, ein Fotopass</h3>' + (window.LotusDuo && window.LotusDuo.setup ? '<p>Koppelt eure Handys einmal, dann landen alle Fotos in einem gemeinsamen Fotopass.</p><button class="voll" data-duo>Handys koppeln</button><p>Ohne Internet geht es auch mit einer Datei:</p>' : '<p>Ihr fotografiert beide? Schickt die Fotos vom einen Handy ans andere. Dort entsteht das gemeinsame Reisebuch.</p>') + '<div class="zwei"><button class="leer" data-aus' + (n || lager.zitate.length ? '' : ' disabled') + '>Verschicken</button><label class="leer">Übernehmen<input class="sr" type="file" accept=".zip,application/zip" data-ein></label></div>' +
+        '<section class="fuss"><h3>Zwei Handys, ein Fotopass</h3>' + (window.LotusDuo && window.LotusDuo.setup ? (window.LotusDuo.state()?.paired ? '<p>Beide Handys tragen zu diesem Fotopass bei.</p><button class="voll" data-duo>Verbindung ansehen</button>' : '<p>Koppelt eure Handys einmal, um den Fotopass zu teilen.</p><button class="voll" data-duo>Handys koppeln</button>') + '<p>Ohne Internet geht es auch mit einer Datei:</p>' : '<p>Ihr fotografiert beide? Schickt die Fotos vom einen Handy ans andere. Dort entsteht das gemeinsame Reisebuch.</p>') + '<div class="zwei"><button class="leer" data-aus' + (n || lager.zitate.length ? '' : ' disabled') + '>Verschicken</button><label class="leer">Übernehmen<input class="sr" type="file" accept=".zip,application/zip" data-ein></label></div>' +
         (kann('erinnerungen') ? '<label class="schalter"><input type="checkbox" data-erinnern' + (erinnernAn() ? ' checked' : '') + '>Jeden Tag an die Aufgaben erinnern</label>' : '') + '</section>');
       this.belebe(this.buehne);
       this.beiKlick('[data-klapp]', el => {
@@ -861,7 +872,7 @@
         const zeit = Math.min(+g.zeit || 0, Date.now() + 864e5), b = lager.bilder.find(x => x.id === g.id), z = lager.zitate.find(x => x.id === g.id);
         if (b && (b.geaendert || 0) <= zeit) { await lager.weg(b, zeit); e.geloescht++; }
         else if (z && (z.geaendert || 0) <= zeit) { await lager.wegZitat(z, zeit); e.geloescht++; }
-        else if (!b && !z && !lager.geloescht.some(x => x.id === g.id)) await lager.merkeWeg(g.id, g.art === 'zitat' ? 'zitat' : 'bild', zeit);
+        else if (!b && !z && !lager.geloescht.some(x => x.id === g.id && x.zeit >= zeit)) await lager.merkeWeg(g.id, g.art === 'zitat' ? 'zitat' : 'bild', zeit);
       }
       const weg = new Map(lager.geloescht.map(g => [g.id, g.zeit]));
       let i = 0;
@@ -871,12 +882,12 @@
         if (!m || (weg.get(m.id) || 0) >= m.geaendert) continue;
         const da = lager.bilder.find(b => b.id === m.id);
         if (da) {
-          if (m.geaendert <= (da.geaendert || 0)) continue;
+          if (m.geaendert < (da.geaendert || 0) || (!paket.vorrang && m.geaendert === da.geaendert)) continue;
           for (const k of ['tag', 'text', 'wer', 'stern', 'auftrag']) da[k] = m[k];
           await lager.aendere(da, m.geaendert); e.geaendert++;
           continue;
         }
-        if (m.fp && lager.bilder.some(b => b.fp === m.fp)) continue;
+        if (!paket.duo && m.fp && lager.bilder.some(b => b.fp === m.fp)) continue;
         const g = await hol(m.id, 'gross'), k = g && await hol(m.id, 'klein');
         if (!g || !k) { e.fehlend.push(m.id); continue; }
         await lager.legBild({ ...m, g: g.size, klein: await jpeg(k) }, await jpeg(g));
@@ -885,7 +896,7 @@
       for (const q of paket.zitate || []) {
         if (!q || !q.text || !/^[a-z0-9]{3,40}$/.test(q.id)) continue;
         const zeit = Math.min(+q.geaendert || 1, Date.now() + 864e5), da = lager.zitate.find(x => x.id === q.id);
-        if ((weg.get(q.id) || 0) >= zeit || (da && (da.geaendert || 0) >= zeit)) continue;
+        if ((weg.get(q.id) || 0) >= zeit || (da && (da.geaendert > zeit || (!paket.vorrang && da.geaendert === zeit)))) continue;
         await lager.legZitat({ id: q.id, tag: sauber(q.tag), text: String(q.text).slice(0, 400), wer: String(q.wer || '').slice(0, 60), zeit: +q.zeit || 0 }, zeit);
         e.zitate++;
       }

@@ -94,3 +94,30 @@ Der QR-Code verweist auf den Unterpfad `/android/#apk=` mit dem geheimen Wert vo
 
 Die optionale Fotobuch-Schnittstelle unterstützt Kamerabilder über die Systemkamera, Dateiexport und Teilen ab Android 10. Das Buildskript ergänzt den Empfänger und die Berechtigungen für lokale Erinnerungen nur bei mitgeliefertem Fotobuch. Die Brücke unterstützt ausschließlich die von der App benötigten Dateitypen.
 
+## Zu zweit auf Android
+
+Diese Erweiterung ist nur im persönlichen Android-Build aktiv. Die zusätzliche Option `--duo ../privat/duo.private.json` bindet eine außerhalb des Repositories gespeicherte JSON-Datei mit den Feldern url (HTTPS-Ursprung des Dienstes) und access (zufällige 32 Bytes in Base64url ohne Padding) ein. Für weitere Installationen muss die Freigabe mit dem eingerichteten Dienst übereinstimmen. Andere Hosts müssen auch in MainActivity.java und build.py zugelassen sein. Keine Zugangsdateien einchecken.
+
+### Verbinden
+
+Auf beiden Handys „Zu zweit“ öffnen und den eigenen Namen auswählen. Nur bei gleicher sechsstelliger Anzeige auf beiden Handys bestätigen. Die Anzeige dient zum Vergleichen vor Ort. Eine offene Kopplung verfällt nach 15 Minuten. Der Zugang in der APK allein genügt nach der Kopplung nicht zum Lesen eines Albums. Die Kopplung bleibt beim regulären APK-Update mit gleicher Signatur und Paket-ID bestehen.
+
+- Beide Geräte können Fotos, Bildunterschriften und Zitate beitragen. Es werden nur die ins gemeinsame Buch übernommenen Bilder übertragen. Die App erstellt verkleinerte JPEG-Kopien. Originale bleiben in der Galerie. Das persönliche Tagebuch und der Standort werden nicht synchronisiert.
+- Ohne Verbindung bleiben lokale Bilder verfügbar. Geänderte Einträge werden beim nächsten Abgleich im Vordergrund erneut geprüft. Bei kostenpflichtigem Roaming die App zum Abgleich im WLAN öffnen. Änderungen an unterschiedlichen Fotos bleiben unabhängig. Konkurrierende Änderungen an derselben Beschriftung werden nach Änderungszeit aufgelöst. Löschen eines Fotos im Buch wirkt sich auf beide Bücher aus.
+- Ein gemeinsamer Spielstand pro Paar. Bei gleichzeitigem Schreiben wird die neue Version gelesen. Ein neues Spiel auf zwei Geräten braucht Internet, die Spiele auf einem Handy bleiben offline nutzbar.
+- Beim Wechsel eines Handys zunächst abgleichen und sichern. Mit „Verbindung lösen“ auf einem der bisherigen Geräte wird der gemeinsame Raum für beide geschlossen. Lokale Kopien bleiben bestehen. Erst dann neu verbinden. Wenn beide ihre App-Daten verlieren, lässt sich der gemeinsame Schlüssel aus dem Dienst nicht wiederherstellen.
+- Beim Verteilen einer neuen APK dieselbe Konfiguration, WebView-Herkunft und Signatur verwenden. Die neue APK direkt als Update installieren. Das Löschen von App-Daten oder die Deinstallation entfernt lokale Daten und Kopplungsschlüssel.
+
+### Betrieb und Tests
+
+Der Dienst unter `duo-service/` ist ein Worker mit D1 (DB) und R2 (BUCKET). Die SQL-Datei unter drizzle wird einmalig als Migration angewendet. ACCESS_HASH ist der Base64url-kodierte SHA-256-Digest des access-Strings. TEST_HASH ist optional und ausschließlich für einen separaten Testraum vorgesehen. Die App nutzt Web Crypto für P-256-Schlüsselaustausch und AES-GCM. Geräte halten lokale, nicht exportierbare private Schlüssel in IndexedDB. Der Dienst verarbeitet die verschlüsselten Nutzdaten, öffentliche Geräteschlüssel, Gerätesitzungen, Zeitpunkte, Größen und Versionsnummern. Die Obergrenze des aktiven Speichers liegt pro Paar bei einem GiB verschlüsselter Nutzdaten. Der Abgleich ersetzt kein Backup.
+
+Die lokale Dienstprüfung `node duo-service/test.mjs` läuft mit Node 24, SQLite und einem simulierten Objektspeicher. Tests und normale Builds schreiben nichts in den Online-Dienst.
+
+Weitere Tests mit zwei simulierten Handys stehen in `duo-service/tests/`. Im Wurzelverzeichnis mit Node 24, `jsdom@26.1.0` und `fake-indexeddb@6.2.9` ausführen. Die Tests verwenden lokale Beispieldaten, SQLite im Arbeitsspeicher und einen simulierten Dateispeicher.
+
+```sh
+npm install --no-save --no-package-lock jsdom@26.1.0 fake-indexeddb@6.2.9
+for test in duo-service/tests/*; do node "$test" || exit 1; done
+SEED_ONLY=1 node duo-service/tests/fotopass.mjs
+```

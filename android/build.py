@@ -23,7 +23,7 @@ def external(path):
         raise SystemExit("Private Dateien und Ausgabe außerhalb des Repositories ablegen.")
     return resolved
 
-def prepare(assets, trip):
+def prepare(assets, trip, duo):
     assets.mkdir()
     manifest = (PROJECT / 'sw.js').read_text(encoding="utf-8")
     files = json.loads(re.search(r'const FILES = (\{.*?\});', manifest, re.S).group(1))
@@ -40,9 +40,28 @@ def prepare(assets, trip):
     index = assets / "index.html"
     html = index.read_text(encoding='utf-8')
     html = re.sub(r'<link rel="manifest".*?>', '', html)
+    relay = ""
+    if duo:
+        config = json.loads(external(duo).read_text(encoding="utf-8"))
+        if not trip or config.get('url') != 'https://lotus-duo.pixelgod56.chatgpt.site' or not re.fullmatch(r"[a-zA-Z0-9_-]{43}",config.get('access','')):
+            raise SystemExit("Unpassende Duo-Konfiguration oder Reise fehlt.")
+        relay = config['url']
+        code = assets / 'app.js'
+        src = code.read_text(encoding="utf-8")
+        src = src.replace('Es gibt keine automatische Synchronisierung zwischen Geräten und keine App-Analyse.',
+            'Erst mit „Zu zweit“ können zwei Handys Fotos, Bildunterschriften und Zitate aus dem Fotopass sowie gemeinsame Spielstände abgleichen. Diese Inhalte werden auf den Geräten verschlüsselt. Der Online-Dienst speichert die verschlüsselten Daten, die Gerätezuordnung und technische Nutzungsdaten wie Zeitpunkte und Dateigrößen. Mit „Verbindung lösen“ beendet ihr die Freigabe und entfernt die Daten aus dem gemeinsamen Speicher. Eigene Tagebuchnotizen, die übrige Galerie und der Standort werden nicht synchronisiert.')
+        src = src.replace('Eure Fotos und Notizen bleiben auf diesem Handy.',
+            'Eigene Notizen bleiben lokal. Ein verbundener Fotopass gleicht sich bei geöffnetem Lotus mit Internet ab.')
+        code.write_text(src,encoding="utf-8")
+        scripts = ['duo-link.js','duo-book.js','duo-album.js','duo-games.js','duo-ui.js']
+        for name in scripts:
+            shutil.copyfile(PROJECT / name, assets / name)
+        shutil.copyfile(PROJECT / 'duo.css', assets / 'duo.css')
+        html = html.replace('</head>', '<link rel="stylesheet" href="duo.css">\n</head>')
+        html = html.replace('</body>', ''.join('<script src="'+name+'"></script>\n' for name in scripts)+'</body>')
     policy = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
               "font-src 'self'; img-src 'self' data: blob:; connect-src https://api.open-meteo.com "
-              "https://open.er-api.com; base-uri 'none'; form-action 'none'; frame-src 'none'")
+              f"https://open.er-api.com {relay}; base-uri 'none'; form-action 'none'; frame-src 'none'")
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n'
                         '<meta http-equiv="Content-Security-Policy" content="' + policy + '">')
     index.write_text(html, encoding='utf-8')
@@ -56,13 +75,15 @@ def prepare(assets, trip):
         js = "window.LOTUS_GIFT=null;\nwindow.LOTUS_LOCAL=" + json.dumps(t, ensure_ascii=True) + ";\n"
     else:
         js = "window.LOTUS_GIFT=null;\n"
+    if duo:
+        js += "window.LOTUS_DUO_CONFIG=" + json.dumps(dict(url=relay,access=config['access'])) + ";\n"
     (assets / 'gift.js').write_text(js, encoding='utf-8')
 
 def build(cfg, temp):
     sdk, jar = cfg.tools.resolve(), cfg.jar.resolve()
     res = temp / "res"
     assets = temp / "assets"
-    prepare(assets, cfg.trip)
+    prepare(assets, cfg.trip, cfg.duo)
     shutil.copytree(HERE / 'res', res)
     (res / "drawable-nodpi").mkdir(exist_ok=True)
     shutil.copyfile(PROJECT / "icon-512.png", res / "drawable-nodpi/lotus.png")
@@ -115,6 +136,7 @@ def main():
     parser.add_argument("--tools", type=Path, default=SDK/"build-tools/35.0.0")
     parser.add_argument("--jar", type=Path, default=SDK/"platforms/android-35/android.jar")
     parser.add_argument("--trip", type=Path)
+    parser.add_argument("--duo", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--keystore", type=Path, required=True)
     parser.add_argument("--password-file", type=Path, required=True)

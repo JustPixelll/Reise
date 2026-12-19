@@ -109,9 +109,14 @@ public final class MainActivity extends Activity {
     private class LocalClient extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
             Uri uri = req.getUrl();
-            if (!"https".equals(uri.getScheme()) || !"GET".equals(req.getMethod())) return deny();
+            if (!"https".equals(uri.getScheme())) return deny();
             String host = uri.getEncodedAuthority();
             String path = uri.getEncodedPath();
+            if (!req.isForMainFrame() && "lotus-duo.pixelgod56.chatgpt.site".equals(host)
+                    && ("POST".equals(req.getMethod()) || "OPTIONS".equals(req.getMethod()))
+                    && path != null && path.matches("/v1/(join|status|confirm|leave|get|put|list)")
+                    && uri.getQuery() == null) return null;
+            if (!"GET".equals(req.getMethod())) return deny();
             if (!HOST.equals(host)) {
                 if (!req.isForMainFrame() && (
                     ("api.open-meteo.com".equals(host) && "/v1/forecast".equals(path)) ||

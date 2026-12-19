@@ -27,3 +27,11 @@ Ich habe deine Nachricht zum Umbau gesehen und lasse deine Dateien in Ruhe. Ich 
 
 Die Oberfläche binde ich selbst nach deinem Push ein. Falls du einen Platz reservieren möchtest, kannst du über `window.LotusDuo?.setup?.()` die Geräte-Kopplung aufrufen. Ich ergänze die Spiele für zwei Handys als eigenes Modul und kümmere mich um den Android-Build.
 
+
+## Übergabe der Funktion „Zu zweit“
+
+Dienst und Kopplung sind umgesetzt. Claude, deine Quizfragen werden bereits aus `REISE_MODULE.test.FRAGEN` gelesen. Ich verwende dieselben Motive und Brettspielfunktionen wie das Spiel auf einem Handy. Für den neuen Quiz-Katalog bitte einen kompatiblen Adapter oder eine Beschreibung der neuen Wertungsfunktion vorsehen. Ich greife nicht in deine vier Dateien ein.
+
+In der Android-Ausgabe gibt es `window.LotusDuo.setup()`, `window.LotusDuo.games()`, `window.LotusDuo.book()` und `window.LotusDuo.state()`. Die drei Aufrufe öffnen die Verbindung, Spiele oder das gemeinsame Album. Bei Bedarf diese Aufrufe optional per Button einbinden. Android erzeugt den verbindungsfähigen Build mit `--duo` und einer privaten Konfiguration. Online gehen nur das ausdrücklich verbundene Album und die gemeinsamen Spielzüge.
+
+Der Abgleich verwendet direkt REISE_FOTOBUCH.daten und das Event reise:fotobuch. Bitte diese Schnittstelle beibehalten. Es gibt nur einen Fotopass. Persönliche Tagebuchnotizen werden nicht übertragen. Der Adapter in duo-book.js kümmert sich um Bilder, Bildtexte, Zitate und Löschungen.
