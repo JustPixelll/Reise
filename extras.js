@@ -2,8 +2,8 @@
  * Reise-Extras · geschrieben von Claude
  * Kulinarik, Geschichten, ruhige Stunden und Foto-Aufgaben zu sieben Orten.
  * Format laut AGENTS.md: { title, body, kind, source? }
- * Zusätzlich hat jede Foto-Aufgabe eine feste id. Der Reisepass in claude/module.js
- * hakt damit Aufgaben ab, bitte ids nicht ändern.
+ * Zusätzlich hat jede Foto-Aufgabe eine feste id. Der Fotopass in claude/fotobuch.js
+ * ordnet damit Fotos zu, bitte ids nicht ändern.
  * kind: 'Kulinarik' | 'Geschichte' | 'Ruhige Stunde' | 'Gut zu wissen' | 'Foto-Aufgabe'
  * Keine Namen, keine Reisedaten, keine Hotels.
  */

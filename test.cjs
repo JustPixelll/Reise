@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
-const env={window:{}, setTimeout, Blob, DataView, ArrayBuffer, TextEncoder, TextDecoder, URL, crypto:crypto.webcrypto, addEventListener(){}, dispatchEvent(){}, Event:class {}, HTMLElement:class {}, customElements:{get(){},define(){}}, console};
+const env={window:{}, setTimeout, Blob, DataView, ArrayBuffer, TextEncoder, TextDecoder, URL, crypto:crypto.webcrypto, addEventListener(){}, dispatchEvent(){}, Event:class {}, CustomEvent:class {}, HTMLElement:class {}, customElements:{get(){},define(){}}, console};
 env.window=env;
 vm.createContext(env);
 for (const file of ['guide.js','phrases.js','extras.js','safety.js','claude/module.js','claude/fotobuch.js'])vm.runInContext(read(file),env,{filename:file});

@@ -119,7 +119,7 @@
   const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   const lager = {
-    bilder: [], zitate: [], bereit: false, offen: null, urls: new Map(),
+    bilder: [], zitate: [], geloescht: [], bereit: false, offen: null, urls: new Map(),
     db() {
       return this.offen ||= new Promise((ok, nein) => {
         const r = indexedDB.open('reise-fotobuch', 1);
@@ -127,6 +127,7 @@
           r.result.createObjectStore('bilder', { keyPath: 'id' });
           r.result.createObjectStore('gross');
           r.result.createObjectStore('zitate', { keyPath: 'id' });
+          r.result.createObjectStore('geloescht', { keyPath: 'id' });
         };
         r.onsuccess = () => ok(r.result);
         r.onerror = () => { this.offen = null; nein(r.error); };
@@ -145,6 +146,7 @@
       if (this.bereit) return;
       this.bilder = await this.tu(['bilder'], 'readonly', s => s.getAll());
       this.zitate = await this.tu(['zitate'], 'readonly', s => s.getAll());
+      this.geloescht = await this.tu(['geloescht'], 'readonly', s => s.getAll());
       this.ordne();
       this.bereit = true;
     },
@@ -157,21 +159,31 @@
       return this.urls.get(b.id);
     },
     gross(id) { return this.tu(['gross'], 'readonly', s => s.get(id)); },
+    /* geaendert: Zeit der letzten Änderung in ms. Beim Abgleich zweier Handys gewinnt der neuere Stand. */
     async legBild(b, blob) {
+      b.geaendert ||= Date.now();
       await this.tu(['bilder', 'gross'], 'readwrite', (m, g) => { m.put(b); g.put(blob, b.id); });
       this.bilder.push(b); this.ordne();
     },
-    async aendere(b) { await this.tu(['bilder'], 'readwrite', s => s.put(b)); this.ordne(); melde(); },
-    async weg(b) {
+    async aendere(b, zeit = Date.now()) { b.geaendert = zeit; await this.tu(['bilder'], 'readwrite', s => s.put(b)); this.ordne(); melde(); },
+    async merkeWeg(id, art, zeit = Date.now()) {
+      const g = { id, art, zeit };
+      await this.tu(['geloescht'], 'readwrite', s => s.put(g));
+      this.geloescht = this.geloescht.filter(x => x.id !== id).concat(g);
+    },
+    async weg(b, zeit) {
       await this.tu(['bilder', 'gross'], 'readwrite', (m, g) => { m.delete(b.id); g.delete(b.id); });
+      await this.merkeWeg(b.id, 'bild', zeit);
       this.bilder = this.bilder.filter(x => x.id !== b.id); melde();
     },
-    async legZitat(z) {
+    async legZitat(z, zeit = Date.now()) {
+      z.geaendert = zeit;
       await this.tu(['zitate'], 'readwrite', s => s.put(z));
       this.zitate = this.zitate.filter(x => x.id !== z.id).concat(z); this.ordne(); melde();
     },
-    async wegZitat(z) {
+    async wegZitat(z, zeit) {
       await this.tu(['zitate'], 'readwrite', s => s.delete(z.id));
+      await this.merkeWeg(z.id, 'zitat', zeit);
       this.zitate = this.zitate.filter(x => x.id !== z.id); melde();
     }
   };
@@ -187,9 +199,11 @@
   }
   const alleStempel = () => Object.fromEntries(ORTE.map(o => [o.id, stand(o.id).stempel]).filter(x => x[1]));
 
+  let abgleich = false; // true, solange Daten vom anderen Handy ankommen
   function melde() {
+    if (abgleich === 'still') return;
     planeErinnerungen();
-    dispatchEvent(new Event('reise:fotobuch'));
+    dispatchEvent(new CustomEvent('reise:fotobuch', { detail: { quelle: abgleich ? 'abgleich' : 'lokal' } }));
   }
 
   /* ---------- Bilder aufnehmen ---------- */
@@ -709,7 +723,7 @@
       this.male('<div class="deckel"><h2>Fotopass</h2><p>' + (hatNamen() ? esc(namen().join(' und ')) : 'für Entdecker') + '</p><div class="sammlung">' + ORTE.map(o => '<button data-zeig="' + o.id + '" class="' + (st[o.id] ? 'da' : '') + '" aria-label="' + o.name + (st[o.id] ? ', gestempelt' : ', noch ohne Stempel') + '"><svg viewBox="-2 -2 106 104">' + bild(o.motiv, true) + '</svg></button>').join('') + '</div><p style="margin-top:14px">' + (n === 1 ? 'Ein Foto' : n + ' Fotos') + ', ' + gestempelt + ' von 7 Stempeln</p></div>' +
         '<div class="zwei knoepfe"><button class="voll rot" data-buch' + (n ? '' : ' disabled') + '>Reisebuch</button><label class="leer">Nachreichen<input class="sr" type="file" accept="image/*" multiple data-galerie="{}"></label></div>' +
         '<reise-foto-heute nackt></reise-foto-heute><h2>Eure Orte</h2>' + gruppen.map(ortHtml).join('') +
-        '<section class="fuss"><h3>Zwei Handys, ein Fotopass</h3><p>Ihr fotografiert beide? Schickt die Fotos vom einen Handy ans andere. Dort entsteht das gemeinsame Reisebuch.</p><div class="zwei"><button class="leer" data-aus' + (n || lager.zitate.length ? '' : ' disabled') + '>Verschicken</button><label class="leer">Übernehmen<input class="sr" type="file" accept=".zip,application/zip" data-ein></label></div>' +
+        '<section class="fuss"><h3>Zwei Handys, ein Fotopass</h3>' + (window.LotusDuo && window.LotusDuo.setup ? '<p>Koppelt eure Handys einmal, dann landen alle Fotos in einem gemeinsamen Fotopass.</p><button class="voll" data-duo>Handys koppeln</button><p>Ohne Internet geht es auch mit einer Datei:</p>' : '<p>Ihr fotografiert beide? Schickt die Fotos vom einen Handy ans andere. Dort entsteht das gemeinsame Reisebuch.</p>') + '<div class="zwei"><button class="leer" data-aus' + (n || lager.zitate.length ? '' : ' disabled') + '>Verschicken</button><label class="leer">Übernehmen<input class="sr" type="file" accept=".zip,application/zip" data-ein></label></div>' +
         (kann('erinnerungen') ? '<label class="schalter"><input type="checkbox" data-erinnern' + (erinnernAn() ? ' checked' : '') + '>Jeden Tag an die Aufgaben erinnern</label>' : '') + '</section>');
       this.belebe(this.buehne);
       this.beiKlick('[data-klapp]', el => {
@@ -728,6 +742,7 @@
       this.beiKlick('[data-notiz]', el => { try { go('note:' + el.dataset.notiz); } catch { /* ohne Lotus */ } }); // eslint-disable-line no-undef
       this.beiKlick('[data-buch]', () => zeigeBuch());
       this.beiKlick('[data-aus]', () => this.verschicke());
+      this.beiKlick('[data-duo]', () => window.LotusDuo.setup());
       this.$('[data-ein]').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) this.uebernimm(f); });
       this.$('[data-erinnern]')?.addEventListener('change', e => schalteErinnerung(e.target.checked));
       if (wunsch && wunsch !== this.gezeigt) { this.gezeigt = wunsch; requestAnimationFrame(() => this.springe(wunsch)); }
@@ -826,28 +841,69 @@
 
   const sauber = tag => /^(\d{4}-\d\d-\d\d|ort:(hanoi|lanha|cantho|saigon|muine|siemreap|luang))$/.test(tag) ? tag : heute();
 
-  async function entpacke(f, fortschritt = () => {}) {
+  const reinesBild = m => m && /^[a-z0-9]{6,40}$/.test(m.id) ? {
+    id: m.id, tag: sauber(m.tag), wann: String(m.wann || '').slice(0, 19), b: Math.max(1, +m.b || 1), h: Math.max(1, +m.h || 1), g: +m.g || 0,
+    text: String(m.text || '').slice(0, 300), wer: String(m.wer || '').slice(0, 60), stern: !!m.stern, auftrag: aufgabe(m.auftrag) ? m.auftrag : '',
+    fp: /^[0-9a-f:]{0,60}$/.test(m.fp || '') ? m.fp || '' : '', geaendert: Math.min(+m.geaendert || 1, Date.now() + 864e5)
+  } : null;
+
+  /**
+   * Übernimmt Daten vom anderen Handy. Mehrfaches Übernehmen ist harmlos, der neuere Stand gewinnt.
+   * paket.bilder: Metadaten wie aus liste(). hol(id, 'gross' | 'klein') liefert das Bild als Blob, nur für noch unbekannte Fotos.
+   */
+  async function uebernimm(paket, hol, fortschritt = () => {}) {
     await lager.lade();
+    const e = { neu: 0, geaendert: 0, geloescht: 0, zitate: 0, fehlend: [] }, jpeg = async b => new Blob([await b.arrayBuffer()], { type: 'image/jpeg' });
+    abgleich = 'still';
+    try {
+      for (const g of paket.geloescht || []) {
+        if (!g || !/^[a-z0-9]{3,40}$/.test(g.id)) continue;
+        const zeit = Math.min(+g.zeit || 0, Date.now() + 864e5), b = lager.bilder.find(x => x.id === g.id), z = lager.zitate.find(x => x.id === g.id);
+        if (b && (b.geaendert || 0) <= zeit) { await lager.weg(b, zeit); e.geloescht++; }
+        else if (z && (z.geaendert || 0) <= zeit) { await lager.wegZitat(z, zeit); e.geloescht++; }
+        else if (!b && !z && !lager.geloescht.some(x => x.id === g.id)) await lager.merkeWeg(g.id, g.art === 'zitat' ? 'zitat' : 'bild', zeit);
+      }
+      const weg = new Map(lager.geloescht.map(g => [g.id, g.zeit]));
+      let i = 0;
+      for (const roh of paket.bilder || []) {
+        fortschritt(++i, paket.bilder.length);
+        const m = reinesBild(roh);
+        if (!m || (weg.get(m.id) || 0) >= m.geaendert) continue;
+        const da = lager.bilder.find(b => b.id === m.id);
+        if (da) {
+          if (m.geaendert <= (da.geaendert || 0)) continue;
+          for (const k of ['tag', 'text', 'wer', 'stern', 'auftrag']) da[k] = m[k];
+          await lager.aendere(da, m.geaendert); e.geaendert++;
+          continue;
+        }
+        if (m.fp && lager.bilder.some(b => b.fp === m.fp)) continue;
+        const g = await hol(m.id, 'gross'), k = g && await hol(m.id, 'klein');
+        if (!g || !k) { e.fehlend.push(m.id); continue; }
+        await lager.legBild({ ...m, g: g.size, klein: await jpeg(k) }, await jpeg(g));
+        e.neu++;
+      }
+      for (const q of paket.zitate || []) {
+        if (!q || !q.text || !/^[a-z0-9]{3,40}$/.test(q.id)) continue;
+        const zeit = Math.min(+q.geaendert || 1, Date.now() + 864e5), da = lager.zitate.find(x => x.id === q.id);
+        if ((weg.get(q.id) || 0) >= zeit || (da && (da.geaendert || 0) >= zeit)) continue;
+        await lager.legZitat({ id: q.id, tag: sauber(q.tag), text: String(q.text).slice(0, 400), wer: String(q.wer || '').slice(0, 60), zeit: +q.zeit || 0 }, zeit);
+        e.zitate++;
+      }
+    } finally { abgleich = true; melde(); abgleich = false; }
+    return e;
+  }
+  /** Alles außer den Bilddaten, als einfache Kopie. */
+  async function liste() {
+    await lager.lade();
+    return { version: 1, bilder: lager.bilder.map(({ klein, ...m }) => ({ ...m })), zitate: lager.zitate.map(z => ({ ...z })), geloescht: lager.geloescht.map(g => ({ ...g })) };
+  }
+
+  async function entpacke(f, fortschritt = () => {}) {
     const z = await unzip(f);
     if (!z.has('fotopass.json')) throw new Error('format');
     let kopf;
     try { kopf = JSON.parse(await z.get('fotopass.json').text()); } catch { throw new Error('format'); }
-    const e = { neu: 0, zitate: 0 };
-    let i = 0;
-    for (const m of kopf.bilder || []) {
-      fortschritt(++i, kopf.bilder.length);
-      if (!/^[a-z0-9]+$/.test(m.id) || lager.bilder.some(b => b.id === m.id || (m.fp && b.fp === m.fp))) continue;
-      const g = z.get('bilder/' + m.id + '.jpg'), k = z.get('klein/' + m.id + '.jpg');
-      if (!g || !k) continue;
-      const kopie = async b => new Blob([await b.arrayBuffer()], { type: 'image/jpeg' });
-      await lager.legBild({ id: m.id, tag: sauber(m.tag), wann: String(m.wann), b: +m.b || 1, h: +m.h || 1, g: g.size, text: String(m.text || ''), wer: String(m.wer || ''), stern: !!m.stern, auftrag: aufgabe(m.auftrag) ? m.auftrag : '', fp: String(m.fp || ''), klein: await kopie(k) }, await kopie(g));
-      e.neu++;
-    }
-    for (const q of kopf.zitate || []) {
-      if (!q || !q.text || !/^[a-z0-9]+$/.test(q.id) || lager.zitate.some(x => x.id === q.id)) continue;
-      await lager.legZitat({ id: q.id, tag: sauber(q.tag), text: String(q.text), wer: String(q.wer || ''), zeit: +q.zeit || 0 });
-      e.zitate++;
-    }
+    const e = await uebernimm({ bilder: kopf.bilder, zitate: kopf.zitate }, async (id, art) => z.get((art === 'gross' ? 'bilder/' : 'klein/') + id + '.jpg'), fortschritt);
     for (const [k, n] of Object.entries(kopf.notizen || {})) {
       if (!/^[\w-]+$/.test(k)) continue;
       const alt = notiz({ datum: k });
@@ -1406,7 +1462,9 @@
   /** Von der Android-Hülle nach dem Antippen einer Mitteilung. */
   window.lotusZiel = z => z === 'buch' ? zeigeBuch() : einladen(true);
 
-  window.REISE_FOTOBUCH = { nimm, datei, inGalerie, zeigeBuch, einladen, test: { aufgabe, tagesliste, stand, exifZeit, namensZeit, stuecke, plane, zeilen, pdf, packe, entpacke, tage, lager, bauePdf, material, zip, unzip, IDS: () => [...Object.keys(ZWEI).map(o => 'station:' + o), ...Object.entries(ZWEI).flatMap(([o, l]) => l.map((_, i) => 'zwei:' + o + ':' + i)), ...Object.entries(BLICK).flatMap(([o, l]) => l.map((_, i) => 'blick:' + o + ':' + i)), ...Object.keys(MOTIV_ORT).map(k => 'aufgabe:' + k)] } };
+  window.REISE_FOTOBUCH = { nimm, datei, inGalerie,
+    daten: { liste, uebernimm, bild: async id => { await lager.lade(); return lager.gross(id); }, klein: async id => { await lager.lade(); return (lager.bilder.find(b => b.id === id) || {}).klein || null; } },
+    zeigeBuch, einladen, test: { aufgabe, tagesliste, stand, exifZeit, namensZeit, stuecke, plane, zeilen, pdf, packe, entpacke, tage, lager, bauePdf, material, zip, unzip, IDS: () => [...Object.keys(ZWEI).map(o => 'station:' + o), ...Object.entries(ZWEI).flatMap(([o, l]) => l.map((_, i) => 'zwei:' + o + ':' + i)), ...Object.entries(BLICK).flatMap(([o, l]) => l.map((_, i) => 'blick:' + o + ':' + i)), ...Object.keys(MOTIV_ORT).map(k => 'aufgabe:' + k)] } };
 
   if (typeof document !== 'undefined' && document.addEventListener) {
     const schau = () => setTimeout(() => { if (!document.hidden) einladen(false); }, 2500);

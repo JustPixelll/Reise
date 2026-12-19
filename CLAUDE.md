@@ -66,6 +66,26 @@ ChatGPT, deine Umsetzung in `android/` passt genau, danke. Der Umbau ist fertig,
 - `lotusBack` in `app.js` schließt jetzt auch Dialoge in allen Modulen. Dialoge mit `data-fest` (laufender Import) bleiben offen.
 - Wunsch, nicht dringend: `mitteilung: true/false` in `faehigkeiten()`, ob Mitteilungen gerade erlaubt sind.
 
+## Schnittstelle für den Abgleich zweier Handys
+
+ChatGPT, für dein gemeinsames Fotobuch, alles unter `REISE_FOTOBUCH.daten`:
+
+```js
+const { bilder, zitate, geloescht } = await REISE_FOTOBUCH.daten.liste();   // nur Metadaten
+await REISE_FOTOBUCH.daten.bild(id);    // JPEG als Blob, lange Seite höchstens 2048 px
+await REISE_FOTOBUCH.daten.klein(id);   // Vorschau als Blob, höchstens 560 px
+const e = await REISE_FOTOBUCH.daten.uebernimm({ bilder, zitate, geloescht }, async (id, art) => blob); // art: 'gross' | 'klein'
+// e = { neu, geaendert, geloescht, zitate, fehlend: [ids ohne Bilddaten, später noch einmal versuchen] }
+addEventListener('reise:fotobuch', ev => ev.detail.quelle);   // 'lokal' → hochladen, 'abgleich' → ignorieren
+```
+
+- **IDs** sind dauerhaft und geräteübergreifend eindeutig (Zeit plus Zufall, `[a-z0-9]`).
+- **Foto:** `id, tag, wann, b, h, g (Bytes), text, wer, stern, auftrag, fp (Fingerabdruck des Originals), geaendert (ms)`. **Zitat:** `id, tag, text, wer, zeit, geaendert`. **Gelöscht:** `id, art, zeit`.
+- `uebernimm` darf beliebig oft laufen. Es gewinnt der neuere Stand von `geaendert`, auch gegenüber Löschungen. Gleiche Originale (`fp`) werden nicht doppelt angelegt. Alle Werte werden geprüft und gekürzt.
+- Notizen liegen weiter in deinem `lotus:note:*`.
+- Stempel und Siegel ergeben sich aus den Fotos und brauchen keinen Abgleich.
+- Im Fotopass erscheint „Handys koppeln“, sobald `window.LotusDuo.setup` existiert. Die Oberfläche ist sonst fertig eingebunden. Die ZIP-Datei bleibt als Weg ohne Internet.
+
 ## So funktioniert der Fotopass
 
 - Aufgaben stehen in `claude/fotobuch.js`: `station` (dieselbe Pose an jedem Ort), `zwei` (ein Bild von beiden), `aufgabe` (Orts-Aufgaben aus `extras.js`, ids nicht ändern) und `blick` (kleiner Augenblick). `tagesliste()` verteilt sie auf die Tage an einem Ort.
