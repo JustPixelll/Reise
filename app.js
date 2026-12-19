@@ -73,11 +73,15 @@ function dayActions(i){
  const d=plan()[i];
  return `<div class="row">${action('hotel:'+d.id,i===plan().length-1?'Hotel vor Abflug':d.id==='lanha'?'Schiff & Pier':'Unterkunft','hotel')}${action('explore:'+d.id,'Freie Zeit','compass')}${action('letters','Reisepost','mail')}${action('note:'+i,'Notiz','feather')}</div>`;
 }
+function souvenirs(i){
+ const id=plan()[i].id,anlass=[plan()[i-1]?.id!==id&&'ankunft',plan()[i+1]?.id!==id&&'abschied'].filter(Boolean).join(' ');
+ return has('mitbringsel')&&anlass?`<reise-mitbringsel-tag ort="${id}" anlass="${anlass}" data-do="mitbringsel:${id}"></reise-mitbringsel-tag>`:'';
+}
 function dayPanel(i){
  const d=plan()[i];
  return `<div class="row between">${action('datePick','Tag '+(i+1)+' · '+dateFmt(isoAt(i)),'calendar','textBtn')}${i!==nowIndex()?action('nav:home',realDay()>=0&&realDay()<plan().length?'Heute':'Zurück','time','textBtn'):''}</div>
  <h2>${esc(d.title)}</h2>
- ${d.note?`<p class="hint">${esc(d.note)}</p>`:''}${dayActions(i)}${timeline(i)}
+ ${d.note?`<p class="hint">${esc(d.note)}</p>`:''}${dayActions(i)}${souvenirs(i)}${timeline(i)}
  <div class="row between">${i?action('day:'+(i-1),'Vortag','','pill'):''}${i<plan().length-1?action('day:'+(i+1),'Nächster Tag','','pill dark'):action('nav:diary','Fotopass','camera','pill dark')}</div>`;
 }
 function factPanel(id){
@@ -132,7 +136,7 @@ function savedList(){
   const [id,code]=key.split('-');const extra=code.startsWith('x'),i=Number(code.slice(1));
   return (extra?window.REISE_EXTRAS?.[id]:GUIDE[id]?.ideas)?.[i]?`<div><h3>${locs[id][0]}</h3>${ideaCard(id,i,extra)}</div>`:'';
  }).join('');
- popup('Merkliste',cards||'<p>Tippt bei einem Tipp auf das Lesezeichen. So findet ihr ihn auch ohne Netz wieder.</p>');
+ popup('Merkliste',(cards||'<p>Tippt bei einem Tipp auf das Lesezeichen. So findet ihr ihn auch ohne Netz wieder.</p>')+(has('mitbringsel')?action('mitbringsel:liste','Eure Mitbringsel-Liste','gift','tile single'):''));
 }
 function discover(){
  const id=place,guide=GUIDE[id],c=country(id);
@@ -143,6 +147,7 @@ function discover(){
  return `<div class="row between topGap">${placeSelect(id,'place')}${action('saved','Merkliste','mark')}</div>
  <section class="hero short"><img class="cover" src="${pic(id)}" alt=""><div class="copy"><div class="eyebrow">${countries[c]} · ${locs[id][4]}</div><h1>${locs[id][0]}</h1><p>${esc(guide.intro)}</p></div></section>
  ${shortcuts(id)}
+ ${has('mitbringsel')?`<reise-mitbringsel-karte class="gapB" ort="${id}" data-do="mitbringsel:${id}"></reise-mitbringsel-karte>`:''}
  <div class="columns"><section><h2>Zeit für euch</h2>
  <div class="chips">${['30','60','90','all'].map(t=>action('filter:'+t,t==='all'?'Alle':'Bis '+t+' Min.','','chip'+(filter===t?' selected':''))).join('')}</div>
  <div class="chips">${modes.map(t=>action('mode:'+t,t==='alle'?'Alles':t,'','chip'+(mode===t?' selected':''))).join('')}</div>
@@ -177,7 +182,7 @@ function more(){
  const c=country(stop());
  return pageIntro('Reisehelfer','Mehr')+clockPanel()+
  `<h2 class="group">Jeden Tag praktisch</h2>`+tiles([['weather:'+stop(),'Wetter','cloud'],['speech:'+c,'Sprachkarten','chat'],['money:'+c,'Währung','money'],trip&&['hotel:'+stop(),'Hotel & Taxi','taxi'],['sos','Notfallhilfe','shield'],['saved','Merkliste','mark']])+
- `<h2 class="group">Für schöne Stunden</h2>`+tiles([has('spiele')&&['spiele','Spiele für zwei','game'],has('funfacts')&&['funfacts','Fun Facts','star'],has('kurs')&&['kurs:'+c,'Sprachkurs für den Flug','chat'],trip&&['letters','Reisepost','mail'],has('fotopass')&&['buch','Reisebuch','book'],['nav:discover','Ideen vor Ort','compass']])+
+ `<h2 class="group">Für schöne Stunden</h2>`+tiles([has('spiele')&&['spiele','Spiele für zwei','game'],has('funfacts')&&['funfacts','Fun Facts','star'],has('kurs')&&['kurs:'+c,'Sprachkurs für den Flug','chat'],trip&&['letters','Reisepost','mail'],has('fotopass')&&['buch','Reisebuch','book'],['nav:discover','Ideen vor Ort','compass'],has('mitbringsel')&&['mitbringsel:'+stop(),'Mitbringsel','gift']])+
  `<h2 class="group">Einmal erledigen</h2>`+rows([['pack','Vor dem Abflug: Internet, eSIM, Unterlagen','bag'],['entry','Einreise nach Vietnam, Kambodscha und Laos','pass'],trip&&['flights','Flüge & Transfers','plane'],['export','Notizen als Text sichern','download'],['install',inAndroid?'App ohne Internet nutzen':'App offline nutzen und installieren','info'],['about','Datenschutz & Quellen','info'],window.LOTUS_GIFT&&(trip?['lock','Reise sperren','lock']:['unlock','Geschenk öffnen','gift'])])+
  (trip?`<p>${link(trip.url,'Originalplan bei Wetu','globe','textBtn')}</p>`:'');
 }
@@ -312,6 +317,7 @@ function go(cmd){
   case 'doneNote':leave();if(view==='diary')draw();break;
   case 'export':exportNotes();break;
   case 'spiele':component(a,b);break;
+  case 'mitbringsel':popup('Mitbringsel',`<reise-mitbringsel ort="${ids.includes(b)?b:contextId()}" ${b==='liste'?'ansicht="liste"':x?`ding="${esc(x)}"`:''}></reise-mitbringsel>`,true);break;
   case 'pass':leave();remember(true);view='diary';passOrt=ids.includes(b)?b:'';draw();remember();passOrt='';break;
   case 'more':go('nav:more');break;
   case 'install':install();break;

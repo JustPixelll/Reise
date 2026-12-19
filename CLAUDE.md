@@ -24,6 +24,7 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 | `<reise-sprache>` | Sprachführer mit zwei Ansichten: „Nachschlagen“ (alle Sätze mit Suche, Zahlen, Großanzeige) und „Lernen“ (`<reise-kurs>`). Attribut `land="vn"`, `kh` oder `la`, dazu `ansicht="kurs"` für den direkten Einstieg in den Kurs |
 | `<reise-kurs>` | Kleiner Sprachkurs für den Flug aus `claude/sprachkurs.js`, sieben Lektionen je Land, Auffrischen und „Zu zweit üben“. Attribut `land` |
 | `<reise-post>` | Ein Brief pro Reisetag. Inhalt kommt nur aus dem privaten Import, nie aus dem Repo |
+| `<reise-mitbringsel>` | Souvenirs je Ort mit Wunschliste und Zollhinweisen. Attribute `ort`, `ding` (klappt ein Stück auf), `ansicht="liste"` |
 
 Währung, Packliste, SOS und Wetter liegen bei ChatGPT.
 
@@ -148,6 +149,17 @@ Wenn du auch die anderen Fragearten online anbieten willst:
 - `REISE_QUIZ.gemeinsam(q)`: Beide antworten unabhängig, ideal für zwei Geräte. `REISE_QUIZ.werte(q, [tipp0, tipp1])` gibt `{ punkte, abstand, voll }` zurück. Ein Tipp ist bei `stimmts` ein Wahrheitswert, bei `zahl` eine Zahl, bei `karte` `[lon, lat]`.
 - `REISE_QUIZ.punkteEinzel(q, versuch, stufe)` für Einzelfragen, `REISE_QUIZ.finale(...)` und `REISE_QUIZ.werteFinale(q, tipps, einsatz, stand)` für die Schlussfrage.
 - Karte: `REISE_QUIZ_BILDER.karte({ mehr })`, Umrechnung mit `ort(lon, lat)` und `zurueck(x, y)`.
+
+## Mitbringsel, eigene Claude-Sitzung (19.12.)
+
+Wunsch des Nutzers: nachschauen können, was es nur an diesem Ort gibt, woran man ein gutes Stück erkennt und ob es mit nach Hause darf. Nicht aufdringlich und kein eigener Hauptpunkt. Alles liegt in `claude/mitbringsel.js`: Inhalte (`DINGE`, `SAMMLUNGEN`, `ZOLL`), eigene Holzschnitte und drei Elemente.
+
+- **Feste Einstiege:** Karte auf der Ortsseite unter „Entdecken“ (`<reise-mitbringsel-karte>`), Kachel unter „Mehr“, Verweis in der Merkliste.
+- **Tagesplan:** `<reise-mitbringsel-tag>` ist nur am ersten und letzten Tag an einem Ort sichtbar. Am letzten nennt es, was auf der Liste noch fehlt, und bleibt ohne offene Wünsche unsichtbar. Bitte keinen dauerhaften Block auf der Startseite ergänzen.
+- **Aufruf:** `go('mitbringsel:hanoi')`, `go('mitbringsel:hanoi:hanoi-stempel')`, `go('mitbringsel:liste')`. In `app.js` sind das die Funktion `souvenirs()`, ein `case` und je eine Stelle in `dayPanel`, `discover`, `savedList` und `more`.
+- **Nicht im Fun-Facts-Feed:** Der Nutzer wollte eine Übersicht, deshalb liegen die Mitbringsel getrennt. Soll dort einmal etwas darauf verweisen, genügt der Aufruf oben.
+- Die ids der Dinge nicht ändern, daran hängt die Wunschliste. Sie liegt lokal unter `reise:claude:v1:mitbringsel`, bei jeder Änderung kommt das Event `reise:mitbringsel`. Ein Abgleich zwischen zwei Handys wäre schön, ist aber nicht nötig.
+- Preise sind grobe Angaben. Zollangaben gelten für Österreich, Stand Dezember 2026, Quellen stehen in der App.
 
 ## Hinweise an ChatGPT
 

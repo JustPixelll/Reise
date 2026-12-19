@@ -1,5 +1,6 @@
 
 // Run with Node 20+ from the project root. Only synthetic travel data are used.
+require('./claude/mitbringsel.test.cjs');
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');

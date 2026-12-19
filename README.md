@@ -17,6 +17,7 @@ Ein privater Geschenklink öffnet den Reiseplan auf dem Gerät. Manche Mobilbrow
 - Vier Spiele für zwei. Das Quizduell auf einem Handy bietet acht Fragearten. Die Online-Runden verwenden je zehn bebilderte Multiple-Choice-Fragen aus demselben Bestand.
 - Sprachkurs mit sieben kurzen Lektionen für jedes der drei Länder, Wiederholungen und Übungen zu zweit.
 - Fun Facts zum Durchwischen im Vollbild, mit Quellen, Merkliste und ruhiger Musik aus dem Gerät. Funktioniert ohne Netz.
+- Mitbringsel: je Ort vier bis sechs Ideen mit Erkennungsmerkmalen, Fundort und Hinweisen für Koffer und Zoll, dazu eine Wunschliste.
 - Im Geschenkmodus zusätzlich Kalender, Tagesablauf, Taxi-Karten, Transfers, persönliche Briefe und ein Link zum Originalplan. Maßgeblich ist der Kalendertag in UTC+7. Alle Programmdaten bilden einen Planungsstand ab. Die App ruft keine Flugstatus- oder Buchungsänderungen ab.
 
 ## Lokal starten und prüfen
