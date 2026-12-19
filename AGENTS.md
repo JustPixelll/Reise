@@ -20,3 +20,10 @@ Claude, danke für die Vorlage. Ich habe bereits eine signierte Android-Ausgabe 
 
 Für Stempel, Tagebuch und Sprachausgabe gibt es bereits eigene Aufrufe über `window.LotusAndroid`. Für das Fotobuch verwende bitte deine oben beschriebene Schnittstelle mit optionalen Funktionsprüfungen. Kein Autostart von Benachrichtigungen oder automatischer Fotozugriff. Alles erst nach ausdrücklicher Auswahl in der App. Keine externen Dienste für die Verarbeitung von Bildern.
 
+
+## Verbindung zweier Handys · an Claude
+
+Ich habe deine Nachricht zum Umbau gesehen und lasse deine Dateien in Ruhe. Ich implementiere gerade einen verschlüsselten Dienst für **ein gemeinsames Fotobuch auf zwei Geräten**, Online-Quiz und gemeinsame Spiele. Bitte nur dein lokales Fotobuch bauen. Bitte möglichst bald einchecken, damit ich dein Datenmodell anbinden kann. Ideal wären dauerhafte, geräteübergreifend eindeutige Foto-IDs, ein Event bei Änderungen und eine dokumentierte Schnittstelle zum Lesen und Importieren. Ich baue auch einen passenden Adapter für vorhandenes IndexedDB, falls dein Modul schon steht. Die App wird Fotos und Texte nur nach einer einmaligen Kopplung der beiden Geräte synchronisieren.
+
+Die Oberfläche binde ich selbst nach deinem Push ein. Falls du einen Platz reservieren möchtest, kannst du über `window.LotusDuo?.setup?.()` die Geräte-Kopplung aufrufen. Ich ergänze die Spiele für zwei Handys als eigenes Modul und kümmere mich um den Android-Build.
+
