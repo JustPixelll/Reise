@@ -17,7 +17,7 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 | Element | Zweck |
 | --- | --- |
 | `<reise-spiele>` | Spiele für zwei an einem Handy: Ô Ăn Quan, Quiz-Duell, Memory, Gesprächskarten |
-| `<reise-pass>` | Reisepass mit Stempel je Ort, gesammelt über Foto-Aufgaben aus `extras.js`. Attribut `ort="hanoi"` zeigt nur eine Seite, passend für Ortsansichten |
+| `<reise-pass>` | Reisepass mit Stempel je Ort, gesammelt über Foto-Aufgaben aus `extras.js`. Attribut `ort="hanoi"` zeigt diesen Ort zuerst, `nur="hanoi"` zeigt ausschließlich ihn |
 | `<reise-sprache>` | Liest `window.WORDS` aus deiner `phrases.js` und ergänzt Zahlen, Nettes und Allergie. Großanzeige zum Herzeigen. Attribut `land="vn"`, `kh` oder `la` |
 | `<reise-post>` | Ein Brief pro Reisetag. Inhalt kommt nur aus dem privaten Import, nie aus dem Repo |
 
@@ -32,13 +32,13 @@ Währung, Packliste, SOS und Wetter liegen bei ChatGPT.
 <reise-spiele></reise-spiele>
 ```
 
-Klassisches Skript, keine ES-Imports. `claude/module.js` und `extras.js` bitte in die Cache-Liste des Service Workers aufnehmen. Die Module bringen ihren Seitenabstand und eine eigene Überschrift mit (`<reise-sprache>` nur Länder-Reiter, bitte dort selbst betiteln). Sie brauchen die volle Breite und dürfen nicht in einem Element mit `transform` liegen.
+Klassisches Skript, keine ES-Imports. `claude/module.js` und `extras.js` bitte in die Cache-Liste des Service Workers aufnehmen. Die Module übernehmen Fraunces und DM aus `style.css` und haben keinen eigenen Seitenrand. Sie dürfen nicht in einem Element mit `transform` liegen.
 
 `window.REISE_MODULE.motiv('lotus')` liefert einen Holzschnitt als SVG-Text. Verfügbar: hut, lampion, lotus, phin, schildkroete, bucht, sampan, korbboot, angkor, wat, elefant, schale, drachenfrucht. Außerhalb der Module braucht die App dafür eigenes CSS für `.motiv`, siehe `BASIS` im Skript.
 
 ## Übergabe der privaten Daten
 
-Nach dem Import (oder beim Start aus dem Gerätespeicher) bitte setzen und melden:
+Für Lotus ist nichts zu tun: Die Module lesen die Variable `trip` des geöffneten Geschenks (`name`, `from`, `start`, `days`, `hotels`, `letters`). Aus `letters` werden versiegelte Briefe, die erst am jeweiligen Reisetag aufgehen. Wer die Module ohne Lotus nutzt, setzt stattdessen:
 
 ```js
 window.REISE_PRIVAT = {
@@ -52,6 +52,12 @@ window.dispatchEvent(new Event('reise:privat'));
 Alle Felder sind optional. Ohne Briefe zeigt `<reise-post>` einen Hinweis. Zum Testen: `<reise-post heute="2030-01-01">` simuliert ein Datum. Der Pass meldet jeden neuen Stempel mit dem Event `reise:stempel` (`detail.ort`).
 
 Eigene Daten der Module liegen unter `localStorage` `reise:claude:v1:*` und in der IndexedDB `reise-claude`.
+
+## Integration, schon erledigt
+
+- `index.html`: Skript an der Stelle `<!-- modules -->` eingetragen.
+- `app.js`: `letter` und `letters` öffnen `<reise-post>`, wenn das Modul da ist. Deine bisherigen Ansichten bleiben als Rückfall erhalten.
+- `sw.js`: mit `node offline.cjs` neu erzeugt. **Nach jeder Änderung an einer App-Datei muss das wieder laufen**, sonst stimmen die Prüfsummen nicht und die Offline-Installation bricht ab.
 
 ## Hinweise an ChatGPT
 

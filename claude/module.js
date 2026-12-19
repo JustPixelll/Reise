@@ -37,19 +37,32 @@
     }
     return a;
   };
-  const tagHeute = () => {
-    const d = new Date();
-    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-  };
+  /* Kalendertag am Reiseziel (UTC+7), wie in der App */
+  const tagHeute = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
   const datumLang = iso => {
     const [y, m, d] = iso.split('-').map(Number);
     return new Date(y, m - 1, d).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
   };
   const datumKurz = iso => iso.split('-').reverse().join('.');
-  const namen = () => {
-    const n = window.REISE_PRIVAT && window.REISE_PRIVAT.namen;
-    return Array.isArray(n) && n.length >= 2 ? [String(n[0]), String(n[1])] : ['Rot', 'Petrol'];
+  /* Private Daten: entweder window.REISE_PRIVAT oder das in Lotus geöffnete Geschenk (Variable trip).
+   * Gelesen wird erst beim Anzeigen, gespeichert wird davon nichts. */
+  const privat = () => {
+    if (window.REISE_PRIVAT) return window.REISE_PRIVAT;
+    let t = null;
+    try { t = trip; } catch { /* Lotus nicht geladen */ } // eslint-disable-line no-undef
+    if (!t || !Array.isArray(t.days)) return {};
+    const land = id => id === 'siemreap' ? 'kh' : id === 'luang' ? 'la' : 'vn';
+    return {
+      namen: String(t.name || '').split(/\s*(?:,|&|\+|\bund\b)\s*/).filter(Boolean),
+      adressen: Object.entries(t.hotels || {}).map(([id, h]) => ({ land: land(id), ort: id, name: h.name, adresse: h.address })),
+      briefe: (t.letters || []).map((text, i) => {
+        const tag = new Date(Date.parse(t.start + 'T00:00Z') + i * 864e5).toISOString().slice(0, 10);
+        return { datum: tag, ort: (t.days[i] || {}).id, titel: (t.days[i] || {}).title, text, von: t.from && !String(text).trim().endsWith(t.from) ? 'Euer ' + t.from : '' };
+      })
+    };
   };
+  const hatNamen = () => { const n = privat().namen; return Array.isArray(n) && n.length >= 2; };
+  const namen = () => hatNamen() ? privat().namen.slice(0, 2).map(String) : ['Rot', 'Petrol'];
 
   const ORTE = [
     { id: 'hanoi', name: 'Hanoi', lokal: 'HÀ NỘI', land: 'VIỆT NAM', motiv: 'schildkroete', form: 'rund' },
@@ -145,12 +158,12 @@
 
   const BASIS = `
     :host{--papier:#fbfaf6;--petrol:#103f40;--rot:#b7472c;--gelb:#e2a93a;--gruen:#6f9a7c;--rosa:#e3a08c;--kohle:#241f1b;--leise:#6b625a;--linie:#ded8cb;
-      display:block;color:var(--kohle);background:var(--papier);font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+      display:block;color:var(--kohle);background:var(--papier);--titel:Fraunces,Georgia,"Times New Roman",serif;--lauf:DM,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font:400 17px/1.5 var(--lauf);letter-spacing:normal;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
     :host([hidden]){display:none}
     *,*::before,*::after{box-sizing:border-box}
     h2,h3,h4,p,ul,ol,figure{margin:0;padding:0}
     ul,ol{list-style:none}
-    h2,h3,h4{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.15;text-wrap:balance}
+    h2,h3,h4{font-family:var(--titel);font-weight:400;line-height:1.15;letter-spacing:-.02em;color:var(--petrol);text-wrap:balance}
     h2{font-size:30px}h3{font-size:23px}h4{font-size:19px}
     p{text-wrap:pretty}
     button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
@@ -380,21 +393,21 @@
 
   class Spiele extends Basis {
     static stil = `
-      .buehne{padding:8px 18px calc(28px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
+      .buehne{padding:4px 0 12px;max-width:620px;margin:0 auto}
       .haupt{display:block;width:100%;background:var(--petrol);color:#fff;border-radius:8px;overflow:hidden;margin:14px 0 6px}
       .haupt .szene{display:block;background:#e9dfc8;padding:18px 14px 12px}
       .haupt .worte{display:block;padding:16px 18px 20px}
-      .haupt strong{display:block;font:400 27px/1.15 Georgia,serif}
+      .haupt strong{display:block;font:400 27px/1.15 var(--titel)}
       .haupt .worte span{display:block;margin-top:6px;color:#dbe6e0}
       .wahl li+li{border-top:1px solid var(--linie)}
       .wahl button{display:grid;grid-template-columns:72px 1fr;gap:18px;align-items:center;width:100%;padding:16px 0}
-      .wahl strong{display:block;font:400 22px/1.2 Georgia,serif}
+      .wahl strong{display:block;font:400 22px/1.2 var(--titel)}
       .wahl span span{display:block;color:var(--leise);margin-top:3px}
       .wer{display:grid;gap:10px;margin:20px 0}
       /* Brett */
       .lager{display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 14px;border-radius:6px;border:1.5px solid var(--linie);transition:background .25s,color .25s,border-color .25s}
       .lager b{font-weight:600;flex:1}
-      .lager output{font:400 34px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+      .lager output{font:400 34px/1 var(--titel);font-variant-numeric:tabular-nums}
       .lager.dran{background:var(--rot);border-color:var(--rot);color:#fff}
       .lager.s1.dran{background:var(--petrol);border-color:var(--petrol)}
       .brett{display:grid;grid-template-columns:minmax(52px,1.15fr) repeat(5,minmax(0,1fr)) minmax(52px,1.15fr);grid-template-rows:repeat(2,104px);background:#e9dfc8;border:2.5px solid var(--kohle);border-radius:104px;margin:12px 0;overflow:hidden;position:relative}
@@ -402,7 +415,7 @@
       .feld.oben{border-bottom:1px solid var(--kohle)}.feld.unten{border-top:1px solid var(--kohle)}
       .feld.q0{grid-row:1/3;grid-column:1;border:0}.feld.q6{grid-row:1/3;grid-column:7}
       .feld svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-      .feld i{position:absolute;left:0;right:0;text-align:center;bottom:2px;font:600 14px/1.4 system-ui,sans-serif;font-style:normal;font-variant-numeric:tabular-nums}
+      .feld i{position:absolute;left:0;right:0;text-align:center;bottom:2px;font:700 14px/1.4 var(--lauf);font-style:normal;font-variant-numeric:tabular-nums}
       .feld.oben i{bottom:auto;top:2px}
       .feld.q0 i,.feld.q6 i{right:0;left:0;text-align:center;bottom:auto;top:66%}
       .feld.frei{background:rgba(255,253,247,.62)}
@@ -410,13 +423,13 @@
       .feld.gewaehlt{background:#fffdf7;box-shadow:inset 0 0 0 4px var(--rot)}
       .stein{stroke:var(--kohle);stroke-width:1.1}
       .pfeile{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-      .ansage{min-height:54px;margin-top:10px;display:flex;align-items:center;font:400 19px/1.35 Georgia,serif}
-      .leiste{display:flex;justify-content:space-between;gap:18px;margin-top:8px}
+      .ansage{min-height:54px;margin-top:10px;display:flex;align-items:center;font:400 19px/1.35 var(--titel)}
+      .zugwahl{min-height:66px}
       /* Quiz */
       .stand{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       .fortschritt{display:grid;grid-auto-flow:column;gap:4px;margin:16px 0}
       .fortschritt i{height:5px;border-radius:3px;background:var(--linie)}.fortschritt i.da{background:var(--kohle)}
-      .frage{font:400 26px/1.25 Georgia,serif;margin:18px 0;min-height:3.75em;text-wrap:balance}
+      .frage{font:400 26px/1.25 var(--titel);margin:18px 0;min-height:3.75em;text-wrap:balance}
       .antworten{display:grid;gap:10px}
       .antworten button{min-height:58px;padding:12px 16px;border:1.5px solid var(--kohle);border-radius:6px;background:#fffdf7;font-weight:500}
       .antworten .ja{background:var(--gruen);border-color:var(--gruen);color:#0d2221;font-weight:600}
@@ -437,7 +450,7 @@
       .themen button[aria-pressed=true]{border-color:var(--petrol);background:var(--petrol);color:#fff}
       .zettel{min-height:330px;display:flex;flex-direction:column;justify-content:space-between;padding:26px 24px;border-radius:8px;background:var(--rot);color:#fffaf0;margin-bottom:16px}
       .zettel.t1{background:var(--petrol)}.zettel.t2{background:#8a5a12}.zettel.t3{background:#3f6651}
-      .zettel p{font:400 29px/1.25 Georgia,serif;text-wrap:balance}
+      .zettel p{font:400 29px/1.25 var(--titel);text-wrap:balance}
       .zettel.neu{animation:ziehen .38s cubic-bezier(.2,.8,.3,1)}
       @keyframes ziehen{from{transform:translateY(26px) rotate(1.6deg);opacity:.2}}
       .ergebnis{text-align:center;padding:18px 0 22px}.ergebnis svg.holz{width:150px;margin:0 auto 14px}.ergebnis p{margin-top:10px}
@@ -555,6 +568,7 @@
       this.oaqAnsage(l.s.dan[i] === 1 ? 'Ein Kiesel. In welche Richtung?' : l.s.dan[i] + ' Kiesel. In welche Richtung?');
       box.innerHTML = '<div class="pfeile"><button class="voll" data-r="' + (oben ? -1 : 1) + '">Nach links</button><button class="voll" data-r="' + (oben ? 1 : -1) + '">Nach rechts</button></div>';
       this.beiKlick('[data-r]', el => this.oaqSpiele(i, +el.dataset.r));
+      box.scrollIntoView({ block: 'nearest' });
     }
 
     async oaqSpiele(feld, richtung) {
@@ -804,7 +818,7 @@
 
   class Pass extends Basis {
     static stil = `
-      .buehne{max-width:620px;margin:0 auto;padding:12px 16px calc(30px + env(safe-area-inset-bottom))}
+      .buehne{max-width:620px;margin:0 auto;padding:4px 0 12px}
       .deckel{position:relative;padding:30px 22px 26px;border-radius:6px 16px 16px 6px;background:var(--petrol);color:#eec873;text-align:center;box-shadow:inset 10px 0 0 #0b3031,inset 12px 0 0 #2b5a59}
       .deckel svg{width:104px;margin:0 auto 12px;display:block}
       .deckel h2{font-size:34px;color:#f6dc9d}
@@ -816,7 +830,7 @@
       .seite::before{content:"";position:absolute;inset:0 0 auto;height:190px;pointer-events:none;opacity:.5;background:repeating-radial-gradient(ellipse 60% 120% at 82% 50%,transparent 0 7px,#ece5d6 7px 8px)}
       .seite>*{position:relative}
       .oben{display:grid;grid-template-columns:1fr 158px;align-items:center;min-height:158px;gap:8px;width:100%}
-      .ort{display:block;font:400 27px/1.15 Georgia,"Times New Roman",serif}.wie{display:block;margin-top:6px;color:var(--leise)}.mehr{display:inline-block;margin-top:8px;color:var(--petrol);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+      .ort{display:block;font:400 27px/1.15 var(--titel);letter-spacing:-.02em;color:var(--petrol)}.wie{display:block;margin-top:6px;color:var(--leise)}.mehr{display:inline-block;margin-top:8px;color:var(--petrol);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
       .platz{display:block;position:relative;width:158px;height:158px;color:#b9ae9a}
       .platz>svg{width:100%;height:100%;transform:rotate(var(--dreh))}
       .platz.da{color:var(--tinte);mix-blend-mode:multiply}
@@ -839,7 +853,7 @@
       .bildchen img{display:block;width:100%;height:100%;object-fit:cover}
       .gross{margin:auto;width:min(94vw,640px);padding:12px;background:#fff;border-radius:3px}
       .gross img{display:block;width:100%;max-height:68dvh;object-fit:contain;background:#eee8dc}
-      .gross p{font:400 20px/1.3 Georgia,serif;margin:14px 6px}
+      .gross p{font:400 20px/1.3 var(--titel);margin:14px 6px}
       .knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       .teilen{margin-top:20px}
       .melde{min-height:24px;margin-top:10px;text-align:center}
@@ -849,26 +863,26 @@
     set stand(v) { store.set('pass', v); }
     aufgaben(ort) { return ((window.REISE_EXTRAS || {})[ort.id] || []).filter(e => e.id && e.kind === 'Foto-Aufgabe'); }
     attributeChangedCallback() { if (this.isConnected) this.zeige(); }
-    static observedAttributes = ['ort'];
+    static observedAttributes = ['ort', 'nur'];
 
     zeige(frisch) {
       const st = this.stand;
       const n = Object.keys(st.stempel).length;
-      const nur = this.getAttribute('ort');
-      const orte = ORTE.filter(o => this.aufgaben(o).length && (!nur || o.id === nur));
-      const privat = window.REISE_PRIVAT && Array.isArray(window.REISE_PRIVAT.namen);
-      if (!this._auf) this._auf = new Set([(orte.find(o => !st.stempel[o.id]) || orte[0] || {}).id]);
+      const zuerst = this.getAttribute('ort'), nur = this.getAttribute('nur');
+      const orte = ORTE.filter(o => this.aufgaben(o).length && (!nur || o.id === nur)).sort((a, b) => (b.id === zuerst) - (a.id === zuerst));
+      const persoenlich = hatNamen();
+      if (!this._auf) this._auf = new Set([(orte.find(o => o.id === zuerst) || orte.find(o => !st.stempel[o.id]) || orte[0] || {}).id]);
       const seiten = orte.map((o, i) => {
         const auf = !!nur || this._auf.has(o.id);
         const da = st.stempel[o.id], a = this.aufgaben(o), fertig = a.filter(x => st.getan[x.id]).length;
         const text = fertig === a.length ? 'Alles entdeckt.' : da ? (a.length - fertig === 1 ? 'Für das goldene Siegel fehlt noch eine Aufgabe.' : 'Für das goldene Siegel fehlen noch ' + ['', 'eine', 'zwei', 'drei'][a.length - fertig] + '.') : fertig ? 'Noch eine Aufgabe bis zum Stempel.' : 'Zwei Aufgaben lösen, dann gibt es den Stempel.';
-        return '<section class="seite" data-ort="' + o.id + '"><' + (nur ? 'div' : 'button data-klapp="' + o.id + '" aria-expanded="' + auf + '"') + ' class="oben"><span><span class="ort" role="heading" aria-level="3">' + o.name + '</span><span class="wie">' + text + '</span>' + (nur || auf ? '' : '<span class="mehr">Aufgaben zeigen</span>') + '</span><span class="platz' + (da ? ' da' : '') + (frisch === o.id ? ' frisch' : '') + '" style="--tinte:' + INK[o.id] + ';--dreh:' + [-9, 7, -5, 8, -11, 5, -7][i % 7] + 'deg">' + stempel(o, da, { leer: !da }) +
+        return '<section class="seite" data-ort="' + o.id + '"><' + (nur ? 'div' : 'button data-klapp="' + o.id + '" aria-expanded="' + auf + '"') + ' class="oben"><span><span class="ort" role="heading" aria-level="3">' + o.name + '</span><span class="wie">' + text + '</span>' + (nur || auf ? '' : '<span class="mehr">Aufgaben zeigen</span>') + '</span><span class="platz' + (da ? ' da' : '') + (frisch === o.id ? ' frisch' : '') + '" style="--tinte:' + INK[o.id] + ';--dreh:' + [-9, 7, -5, 8, -11, 5, -7][ORTE.indexOf(o)] + 'deg">' + stempel(o, da, { leer: !da }) +
           (fertig === a.length ? '<span class="siegel"><svg viewBox="-2 -2 106 104">' + bild('lotus', true) + '</svg></span>' : '') + '</span></' + (nur ? 'div' : 'button') + '>' + (!auf ? '' : '<ul class="aufgaben">' +
           a.map(x => '<li><button class="haken" role="checkbox" aria-checked="' + !!st.getan[x.id] + '" data-a="' + x.id + '"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i><span><strong>' + esc(x.title) + '</strong><span>' + esc(x.body) + '</span></span></button>' +
             (st.mitFoto[x.id] ? '<button class="bildchen" data-bild="' + x.id + '" aria-label="Foto zu ' + esc(x.title) + ' ansehen"></button>'
               : '<label class="foto"><span class="sr">Foto zu ' + esc(x.title) + ' hinzufügen</span>' + KAMERA + '<input type="file" accept="image/*" data-foto="' + x.id + '"></label>') + '</li>').join('') + '</ul>') + '</section>';
       }).join('');
-      this.male((nur ? '' : '<div class="deckel"><svg viewBox="-2 -2 106 104" aria-hidden="true">' + bild('lotus', true) + '</svg><h2>Reisepass</h2><p>' + (privat ? esc(namen().join(' und ')) : 'für Entdecker') + '</p><div class="reihe" role="img" aria-label="' + n + ' von 7 Stempeln gesammelt">' + ORTE.map((_, i) => '<i class="' + (i < n ? 'da' : '') + '"></i>').join('') + '</div></div><p class="tipp">Löst Aufgaben, hakt sie ab oder legt ein Foto dazu. Fotos bleiben nur auf diesem Handy.</p>') +
+      this.male((nur ? '' : '<div class="deckel"><svg viewBox="-2 -2 106 104" aria-hidden="true">' + bild('lotus', true) + '</svg><h2>Reisepass</h2><p>' + (persoenlich ? esc(namen().join(' und ')) : 'für Entdecker') + '</p><div class="reihe" role="img" aria-label="' + n + ' von 7 Stempeln gesammelt">' + ORTE.map((_, i) => '<i class="' + (i < n ? 'da' : '') + '"></i>').join('') + '</div></div><p class="tipp">Löst Aufgaben, hakt sie ab oder legt ein Foto dazu. Fotos bleiben nur auf diesem Handy.</p>') +
         (seiten || '<p>Die Aufgaben werden noch geladen. Öffnet den Reisepass bitte noch einmal.</p>') +
         (n && !nur ? '<button class="voll teilen" data-teilen>Stempelseite als Bild sichern</button>' : '') + '<p class="melde leise" aria-live="polite"></p>');
       this.beiKlick('[data-klapp]', el => {
@@ -956,7 +970,7 @@
         const [x, y] = plaetze[i], g = 1.7;
         return '<g color="' + INK[o.id] + '" transform="translate(' + x + ' ' + y + ') rotate(' + [-9, 7, -5, 8, -11, 5, -7][i] + ') scale(' + g + ') translate(-100 -100)">' + stempel(o, st.stempel[o.id], { roh: true }).replace('<svg ', '<svg width="200" height="200" ') + '</g>';
       }).join('');
-      const titel = window.REISE_PRIVAT && Array.isArray(window.REISE_PRIVAT.namen) ? namen().join(' und ') : 'Unsere Reise';
+      const titel = hatNamen() ? namen().join(' und ') : 'Unsere Reise';
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1400" viewBox="0 0 1080 1400"><style>.l{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.k{fill:currentColor;stroke:none}</style><rect width="1080" height="1400" fill="#fffdf7"/><rect x="36" y="36" width="1008" height="1328" rx="18" fill="none" stroke="#ded8cb" stroke-width="3"/><text x="540" y="140" text-anchor="middle" font-family="Georgia,serif" font-size="60" fill="#103f40">' + esc(titel) + '</text>' + stuecke + '</svg>';
       try {
         const img = new Image();
@@ -1024,9 +1038,9 @@
   class Sprache extends Basis {
     static observedAttributes = ['land'];
     static stil = `
-      .buehne{max-width:620px;margin:0 auto;padding:8px 18px calc(30px + env(safe-area-inset-bottom))}
-      .laender{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--kohle);position:sticky;top:0;background:var(--papier);z-index:1}
-      .laender button{min-height:52px;text-align:center;font:400 18px/1.2 Georgia,serif;color:var(--leise);border-radius:8px 8px 0 0}
+      .buehne{max-width:620px;margin:0 auto;padding:0 0 12px}
+      .laender{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--kohle)}
+      .laender button{min-height:52px;text-align:center;font:400 18px/1.2 var(--titel);color:var(--leise);border-radius:8px 8px 0 0}
       .laender button[aria-selected=true]{background:var(--kohle);color:#fff}
       .gruppen{display:flex;gap:0 8px;flex-wrap:wrap;justify-content:space-between;margin:10px 0 6px;font-size:16px}
       .gruppen button{min-height:44px;color:var(--leise);border-bottom:3px solid transparent}
@@ -1038,7 +1052,7 @@
       .satz .laut{display:block;color:var(--petrol);font-weight:600}
       .zahlen{display:grid;grid-template-columns:repeat(2,1fr);gap:0 22px;margin-top:8px}
       .zahlen li{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:10px;min-height:66px;border-top:1px solid var(--linie)}
-      .zahlen b{font:400 27px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+      .zahlen b{font:400 27px/1 var(--titel);font-variant-numeric:tabular-nums}
       .zahlen strong{display:block;font:500 19px/1.4 ${SCHRIFT}}
       .zahlen span span{display:block;color:var(--petrol);font-weight:600;font-size:15px}
       .sitte{margin-top:28px;padding-top:20px;border-top:2px solid var(--kohle)}
@@ -1050,7 +1064,7 @@
       .zeig .inhalt{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;text-align:center;transition:transform .3s}
       .zeig.um .inhalt{transform:rotate(180deg)}
       .zeig .lokal{font:600 clamp(34px,11.5vw,66px)/1.35 ${SCHRIFT};overflow-wrap:anywhere;text-wrap:balance}
-      .zeig .de{font:400 21px/1.35 Georgia,serif;color:#cfe0d8}.zeig .laut{color:#f2cf86;font-size:20px;font-weight:600}
+      .zeig .de{font:400 21px/1.35 var(--titel);color:#cfe0d8}.zeig .laut{color:#f2cf86;font-size:20px;font-weight:600}
       .zeig .tasten{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
       .zeig .tasten button{min-height:54px;border:1.5px solid #7fa39a;border-radius:6px;text-align:center;font-weight:600;color:#fff}
       .zeig .warn{font-size:16px;color:#f7e3b8}
@@ -1078,7 +1092,7 @@
 
     zeige() {
       const land = this.land, w = (window.WORDS || {})[land] || {};
-      const adressen = ((window.REISE_PRIVAT || {}).adressen || []).filter(a => a.land === land);
+      const adressen = (privat().adressen || []).filter(a => a.land === land);
       const alle = this.saetze(land);
       const gruppen = ['Alltag', 'Essen', 'Unterwegs', 'Nettes', 'Hilfe', 'Zahlen'].filter(g => g === 'Zahlen' || alle.some(p => p.group === g));
       const g = gruppen.includes(this._gruppe) ? this._gruppe : gruppen[0];
@@ -1114,7 +1128,7 @@
   class Post extends Basis {
     static observedAttributes = ['heute'];
     static stil = `
-      .buehne{max-width:560px;margin:0 auto;padding:12px 18px calc(30px + env(safe-area-inset-bottom))}
+      .buehne{max-width:560px;margin:0 auto;padding:4px 0 12px}
       .kuvert{display:block;position:relative;width:100%;aspect-ratio:1.5;margin:18px 0 8px;perspective:900px}
       .kuvert .ruecken,.kuvert .front,.kuvert .klappe,.kuvert .blattl{position:absolute;display:block}
       .ruecken{inset:0;background:#c98f4e;border-radius:6px}
@@ -1131,14 +1145,14 @@
       .brief .marke{float:right;width:86px;margin:-8px -4px 10px 16px;padding:7px;background:#fff;border:2px dotted #bfb39c}
       .brief time{display:block;color:var(--leise)}
       .brief h3{font-size:29px;margin:8px 0 18px}
-      .brief p{font:400 19px/1.62 Georgia,"Times New Roman",serif}.brief p+p{margin-top:1em}
+      .brief p{font:400 19px/1.62 var(--titel)}.brief p+p{margin-top:1em}
       .brief .von{margin-top:1.5em;text-align:right;font-style:italic}
       .brief.neu{animation:heben .5s cubic-bezier(.2,.8,.3,1)}
       @keyframes heben{from{transform:translateY(34px);opacity:0}}
       .stapel{margin-top:30px}.stapel ul{margin-top:8px}
       .stapel li{border-top:1px solid var(--linie)}
       .stapel button,.stapel .warten{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px 0}
-      .stapel strong{display:block;font:400 19px/1.25 Georgia,serif}.stapel small{display:block;font-size:15px;color:var(--leise)}
+      .stapel strong{display:block;font:400 19px/1.25 var(--titel)}.stapel small{display:block;font-size:15px;color:var(--leise)}
       .mini{width:44px;height:30px;border-radius:3px;background:#dcaa6c;position:relative;overflow:hidden}
       .mini::before{content:"";position:absolute;left:50%;top:-22px;width:32px;height:32px;margin-left:-16px;background:#c98f4e;transform:rotate(45deg)}
       .mini::after{content:"";position:absolute;left:50%;top:8px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:var(--rot)}
@@ -1151,7 +1165,7 @@
     attributeChangedCallback() { if (this.isConnected) this.zeige(); }
     get heute() { return this.getAttribute('heute') || tagHeute(); }
     briefe() {
-      const b = (window.REISE_PRIVAT || {}).briefe;
+      const b = privat().briefe;
       return (Array.isArray(b) ? b : []).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.datum) && x.text).sort((x, y) => x.datum.localeCompare(y.datum));
     }
 
@@ -1163,7 +1177,7 @@
       }
       const da = alle.filter(b => b.datum <= heute), spaeter = alle.filter(b => b.datum > heute);
       const ungelesen = da.filter(b => !gelesen[b.datum]);
-      const dran = offen || (ungelesen.length ? ungelesen[ungelesen.length - 1] : da[da.length - 1]);
+      const dran = (offen && alle.find(b => b.datum === offen.datum)) || (ungelesen.length ? ungelesen[ungelesen.length - 1] : da[da.length - 1]);
       const zu = dran && !gelesen[dran.datum];
       let kopf = '';
       if (!dran) kopf = this.kuvert() + '<p>Der erste Brief öffnet sich am ' + datumLang(spaeter[0].datum) + '.</p>';

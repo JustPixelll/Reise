@@ -2,23 +2,24 @@
 
 // Run node offline.cjs after changing any app files.
 // BEGIN OFFLINE MANIFEST
-const REVISION = '77a9bb98286ec12b85a520ba';
+const REVISION = 'a8feaff3285b021bc00dc927';
 const FILES = {
   "DMSans_400Regular.woff": "sha256-OyHgd88ydvKIhiODotpVehqwL8wHJQYX16IdR88Cyso=",
   "DMSans_700Bold.woff": "sha256-szvP+8UlyKdEeAdAm1fbCsIA/gUUVtNh9h5oyFzCvIc=",
   "Fraunces_400Regular.woff": "sha256-IEJpUnyDBcFm0BAWkT6ljLKtIJlUcP1mpt813TAKtQw=",
-  "app.js": "sha256-MPFO9Le2///ZFa1ek8Y64LqS/y1Omerl/3nrfKIq6UQ=",
+  "app.js": "sha256-sMtfGTD7Cxl4PTOc3ugfMmnBxddInHr8ri/z5DU/FQE=",
   "app.webmanifest": "sha256-5C4XTMpQ1tELchSDPhFamDWyiYvFlcUvJWjTnapVq2I=",
   "bucht.webp": "sha256-qSwVfNeDjGRW8d+QLbFmh/2LxNDWTTxDexIIY22IJQE=",
   "cantho.webp": "sha256-TKveCGZJlw6k/A3HDXVgYb6n4OyRrWYpqm5FRMmEJBE=",
-  "extras.js": "sha256-/XVXiGx4VgbQnphhPEpuwa/HVa777aW0JtikHWQhrUU=",
+  "claude/module.js": "sha256-XmzgWjTnigt4OZHrVEdtR/buScKouETPgsttcX/P6Vw=",
+  "extras.js": "sha256-S9BpAnVEAFWR5P+k+TgPvGggCxkF04do8s76S6Hoadk=",
   "gift.js": "sha256-BC5COxx0JpqZbUpbqoSil3fHBoYUFkV+3heLO3/TrWI=",
   "guide.js": "sha256-Va0mXKj3C+TA99yb36xpy5yg/QzgQXq6SSkUn89xlnI=",
   "hanoi.webp": "sha256-DjuZRA/Ql9V2rVJKBkPorQXdSysmEiMmoquzgtAjh8c=",
   "helpers.js": "sha256-3y9pHn184nAghh+/34tG0h+GRYuQmFse5gMZTVWvCas=",
   "icon-192.png": "sha256-6eLIQewqOVt4sIviok7yrwnr75gcNYFPzwTNKbZ7rT0=",
   "icon-512.png": "sha256-CkniNkE/mo8RWEWDnEB05QuGPEAMBOH5iOEO1layBx4=",
-  "index.html": "sha256-R80CRxL62+YGPePsfnHY1os7mTaEomipjRiTktL9v/Q=",
+  "index.html": "sha256-N2WwmGJaftejUB0nOgSwplqLoTWPCOTi43sTCzP5Mms=",
   "live.js": "sha256-ULdWIIVWlJijqxGQWnkkeg5S21hDL7vO+G/uURToFrk=",
   "lotus.svg": "sha256-8bocJCgdJSf/jHGF0nz+vb0okyXQgNzHYH8brcPSJy8=",
   "luang.webp": "sha256-wDIP+O4a+r1SJzP0WZcuh9VfL7H6+3qMv0o7rdogCWg=",

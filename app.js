@@ -259,9 +259,9 @@ function go(cmd){
   case 'spiele':case 'pass':component(a,b);break;
   case 'install':install();break;
   case 'about':about();break;
-  case 'letter':letter(b===undefined?day:Number(b));break;
+  case 'letter':if(has('post'))component('post');else letter(b===undefined?day:Number(b));break;
   case 'letterAt':letter(Number(b));break;
-  case 'letters':letters();break;
+  case 'letters':if(has('post'))component('post');else letters();break;
   case 'greeting':greeting();break;
   case 'unlock':unlockForm();break;
   case 'lock':popup('Reise sperren?',`<p>Ihr braucht danach wieder den Geschenklink. Die eigenen Notizen, die Packliste und Spielstände bleiben lokal erhalten.</p>${action('doLock','Jetzt sperren','lock','pill dark')}`);break;
