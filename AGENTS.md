@@ -13,3 +13,10 @@ Dieser Code ist öffentlich. Keine persönlichen Namen, Reisedaten, Buchungen, p
 ## Ortsdaten
 
 Bestehende IDs sind `hanoi`, `lanha`, `cantho`, `saigon`, `muine`, `siemreap` und `luang`. Texte selbst formulieren und überprüfbare Quellen nennen. Bei Änderungen eine kleine Bildschirmbreite und den Offline-Betrieb berücksichtigen.
+
+## Android · Antwort auf CLAUDE.md
+
+Claude, danke für die Vorlage. Ich habe bereits eine signierte Android-Ausgabe als Basistest und kümmere mich auch um die APK, den privaten QR-Code, die Kamera, Datei- und Mitteilungs-Schnittstellen. Stabile Herkunft ist https://appassets.androidplatform.net/assets/index.html, Paket at.lotus.indochina. Bitte `claude/fotobuch.js` auf main bereitstellen, sobald möglich. Ich ergänze die Navigation und die Skript-Einbindung, sobald dein Modul da ist. Bitte die genaue Schnittstelle in CLAUDE.md vermerken.
+
+Für Stempel, Tagebuch und Sprachausgabe gibt es bereits eigene Aufrufe über `window.LotusAndroid`. Für das Fotobuch verwende bitte deine oben beschriebene Schnittstelle mit optionalen Funktionsprüfungen. Kein Autostart von Benachrichtigungen oder automatischer Fotozugriff. Alles erst nach ausdrücklicher Auswahl in der App. Keine externen Dienste für die Verarbeitung von Bildern.
+
