@@ -99,13 +99,27 @@ function gps(){
   box.innerHTML=`<p class="hint"><b>${q}</b><br>Genauigkeit ca. ${Math.round(coords.accuracy)} m</p>${map(q,'In Maps öffnen')}<p class="muted">Koordinaten laut vorlesen. Erst der Kartenlink gibt die Position an Google Maps weiter.</p>`;
  },()=>{box.textContent='Keine Standortfreigabe oder kein GPS-Signal. Nennt eine Straße oder einen markanten Ort in der Nähe.'},{enableHighAccuracy:true,timeout:10000,maximumAge:10000});
 }
-const baseList=['Reisepässe, Visa und Einreiseformulare prüfen','Passfotos und Kopien der Reisedokumente','Tickets, Anschlussflüge und Transfers abgleichen','Versicherung und Notfallkontakt griffbereit','Medikamente und persönliche Reiseapotheke','Bankkarten und Bargeld','Ladekabel, Reisestecker und Powerbank','Mobile Daten und Offline-Karten vorbereiten','Sonnen- und Insektenschutz','Schulter- und kniebedeckende Kleidung für Tempel','Bequeme Schuhe und leichte Regenjacke','Badesachen und Sonnenhut','Offline-Verfügbarkeit dieser App prüfen'];
+const baseList=[
+ 'Internet geklärt? EU-Roaming gilt in Vietnam, Kambodscha und Laos nicht. Tarif oder eSIM für alle drei Länder besorgen',
+ 'eSIM noch zu Hause im WLAN einrichten und das Datenroaming der eigenen SIM ausschalten',
+ 'Reisepässe noch mindestens sechs Monate gültig, Visa ausgedruckt',
+ 'Kambodscha: e-Arrival ausfüllen, möglich ab sieben Tage vor Ankunft',
+ 'Laos: je ein Passfoto, saubere und neue Geldscheine',
+ 'Fotos von Pässen, Visa und Versicherungskarte am Handy',
+ 'Notrufnummer der Reiseversicherung eingespeichert',
+ 'Bankkarten für Asien freigeschaltet',
+ 'Medikamente im Handgepäck',
+ 'Ladekabel, Stecker und Powerbank. Die Powerbank muss ins Handgepäck',
+ 'Platz am Handy für viele Fotos',
+ 'Karten der Orte in Google Maps offline gespeichert',
+ 'Jacke für Hanoi und die Bucht, lange leichte Hose für die Tempel'
+];
 function pack(){
- const all=[...baseList,...get('items',[])],done=get('checked',[]);
- popup('Packliste',`<p id="count">${all.filter((_,i)=>done.includes(i)).length} von ${all.length} erledigt</p>
+ const all=[...baseList,...get('items',[])],done=get('checked2',[]);
+ popup('Vor dem Abflug',`<p id="count">${all.filter((_,i)=>done.includes(i)).length} von ${all.length} erledigt</p>
  ${all.map((t,i)=>`<label class="check"><input type="checkbox" data-pack="${i}" ${done.includes(i)?'checked':''}><span>${esc(t)}</span></label>`).join('')}
  <form id="packForm"><input aria-label="Eigener Eintrag" id="addItem" maxlength="80" placeholder="Was fehlt euch noch?" required><button class="pill dark">Hinzufügen</button></form>
- <p class="muted">Die Liste bleibt nur auf diesem Gerät. Prüft Einreisebestimmungen passend zu eurer Staatsangehörigkeit.</p>
+ <p class="muted">Einreiseregeln hängen von eurer Staatsangehörigkeit ab. Prüft sie für jede Person.</p>
  ${sources(Object.values(SAFETY).slice(0,3).map(v=>v.sources[0]))}`);
  $('#packForm').onsubmit=e=>{e.preventDefault();const txt=$('#addItem').value.trim();if(txt&&keep('items',[...get('items',[]),txt])){pack();$('#addItem').focus()}};
 }
@@ -113,7 +127,7 @@ document.addEventListener('change',e=>{
  const el=e.target;
  if(el.matches('[data-pack]')){
   const all=[...sheet.querySelectorAll('[data-pack]')],done=all.filter(s=>s.checked).map(s=>Number(s.dataset.pack));
-  keep('checked',done);$('#count').textContent=`${done.length} von ${all.length} erledigt`;
+  keep('checked2',done);$('#count').textContent=`${done.length} von ${all.length} erledigt`;
  }else if(el.dataset.select){
   if(el.dataset.select==='place')go('explore:'+el.value);
   if(el.dataset.select==='hotel')hotel(el.value);
@@ -138,6 +152,6 @@ function entry(){
  la:'Zusätzlich zum Visum die Online-Registrierung vor der Einreise und vor der Ausreise erledigen. Den Reisepass auf mindestens sechs Monate Gültigkeit bei Ankunft prüfen.'
  };
  popup('Einreise prüfen',`<p>Für Personen mit österreichischem Reisepass · Stand 19.12.2026. Prüft die aktuellen Regeln und die Dokumente für jede Person separat.</p>`+
- Object.keys(info).map(c=>`<div class="leg"><h3>${countries[c]}</h3><p>${info[c]}</p>${link(SAFETY[c].sources[0].url,'Aktuelle Hinweise des BMEIA','globe')}</div>`).join('')+action('pack','Zur Packliste','bag'));
+ Object.keys(info).map(c=>`<div class="leg"><h3>${countries[c]}</h3><p>${info[c]}</p>${link(SAFETY[c].sources[0].url,'Aktuelle Hinweise des BMEIA','globe')}</div>`).join('')+action('pack','Vor dem Abflug','bag'));
 }
 

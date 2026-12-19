@@ -20,7 +20,7 @@ window.REISE_EXTRAS = {
     { kind: 'Geschichte', title: 'Das geliehene Schwert',
       body: 'Kaiser Lê Lợi soll mit einem magischen Schwert die Besatzer vertrieben haben. Danach tauchte im See eine goldene Schildkröte auf und verlangte es zurück. Seitdem heißt er Hoàn Kiếm, See des zurückgegebenen Schwertes.' },
     { kind: 'Geschichte', title: 'Weiß aus Muscheln',
-      body: 'Die Holzschnitte aus dem Dorf Đông Hồ bei Hanoi leben von wenigen Naturfarben. Das schimmernde Weiß kommt von gemahlenen Muscheln, das Schwarz von verkohlten Bambusblättern, das Gelb von Blüten. Die Bilder in eurem Reisepass sind davon inspiriert.' },
+      body: 'Die Holzschnitte aus dem Dorf Đông Hồ bei Hanoi leben von wenigen Naturfarben. Das schimmernde Weiß kommt von gemahlenen Muscheln, das Schwarz von verkohlten Bambusblättern, das Gelb von Blüten. Die Bilder in eurem Fotopass sind davon inspiriert.' },
     { kind: 'Geschichte', title: 'Doktoren auf Schildkröten',
       body: 'Im Literaturtempel tragen 82 steinerne Schildkröten die Namen erfolgreicher Prüflinge. Studierende streichelten ihnen vor Prüfungen so oft den Kopf, dass man sie heute absperrt.' },
     { kind: 'Ruhige Stunde', title: 'Hockerkino',

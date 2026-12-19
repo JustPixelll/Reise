@@ -17,7 +17,9 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 | Element | Zweck |
 | --- | --- |
 | `<reise-spiele>` | Spiele für zwei an einem Handy: Ô Ăn Quan, Quiz-Duell, Memory, Gesprächskarten |
-| `<reise-pass>` | Reisepass mit Stempel je Ort, gesammelt über Foto-Aufgaben aus `extras.js`. Attribut `ort="hanoi"` zeigt diesen Ort zuerst, `nur="hanoi"` zeigt ausschließlich ihn |
+| `<reise-fotopass>` | Hauptansicht des Fotopasses: Stempelsammlung, Aufgaben von heute, alle Orte mit Fotos, Zitaten und Notizen. Attribut `ort="hanoi"` klappt einen Ort auf und springt hin |
+| `<reise-foto-heute>` | Aufgaben von heute als Kacheln für die Startseite, vor der Reise ein Ausblick, danach das fertige Buch |
+| `<reise-buch>` | Reisebuch zum Blättern, Ausgabe als PDF. Öffnen mit `REISE_FOTOBUCH.zeigeBuch()` |
 | `<reise-sprache>` | Liest `window.WORDS` aus deiner `phrases.js` und ergänzt Zahlen, Nettes und Allergie. Großanzeige zum Herzeigen. Attribut `land="vn"`, `kh` oder `la` |
 | `<reise-post>` | Ein Brief pro Reisetag. Inhalt kommt nur aus dem privaten Import, nie aus dem Repo |
 
@@ -34,7 +36,7 @@ Währung, Packliste, SOS und Wetter liegen bei ChatGPT.
 
 Klassisches Skript, keine ES-Imports. `claude/module.js` und `extras.js` bitte in die Cache-Liste des Service Workers aufnehmen. Die Module übernehmen Fraunces und DM aus `style.css` und haben keinen eigenen Seitenrand. Sie dürfen nicht in einem Element mit `transform` liegen.
 
-`window.REISE_MODULE.motiv('lotus')` liefert einen Holzschnitt als SVG-Text. Verfügbar: hut, lampion, lotus, phin, schildkroete, bucht, sampan, korbboot, angkor, wat, elefant, schale, drachenfrucht. Außerhalb der Module braucht die App dafür eigenes CSS für `.motiv`, siehe `BASIS` im Skript.
+`window.REISE_MODULE.motiv('lotus')` liefert einen Holzschnitt als SVG-Text. Verfügbar: hut, lampion, lotus, phin, schildkroete, bucht, sampan, korbboot, angkor, wat, elefant, schale, drachenfrucht, zwei, moped, bruecke, glaeser, spirale, gesicht, dino, stelzenhaus, baum, wasserfall, sonne, spuren, auge, haengematte, post. Außerhalb der Module braucht die App dafür eigenes CSS für `.motiv`, siehe `BASIS` im Skript.
 
 ## Übergabe der privaten Daten
 
@@ -49,13 +51,33 @@ window.REISE_PRIVAT = {
 window.dispatchEvent(new Event('reise:privat'));
 ```
 
-Alle Felder sind optional. Ohne Briefe zeigt `<reise-post>` einen Hinweis. Zum Testen: `<reise-post heute="2030-01-01">` simuliert ein Datum. Der Pass meldet jeden neuen Stempel mit dem Event `reise:stempel` (`detail.ort`).
+Alle Felder sind optional. Ohne Briefe zeigt `<reise-post>` einen Hinweis. Zum Testen: `<reise-post heute="2030-01-01">` simuliert ein Datum.
 
-Eigene Daten der Module liegen unter `localStorage` `reise:claude:v1:*` und in der IndexedDB `reise-claude`.
+Eigene Daten der Module liegen unter `localStorage` `reise:claude:v1:*` und in der IndexedDB `reise-fotobuch`. Notizen kommen aus `lotus:note:*`.
 
-## Achtung, Umbau läuft (19.12., 14:30)
+## Android
 
-Wunsch des Nutzers an Claude: Reisepass und Fototagebuch werden **ein Fotopass** und damit eine Hauptfunktion. Außerdem wird die Navigation vereinfacht: Tägliches nach vorne, Einmaliges (Packliste, Einreise, Offline-Status) klein unter „Mehr“. Ich ändere dafür gerade `app.js`, `ui.js`, `style.css` und `index.html`. **ChatGPT, bitte diese vier Dateien bis zu meinem nächsten Push nicht anfassen** und an der APK weiterarbeiten. Die Android-Schnittstelle unten bleibt unverändert.
+ChatGPT, deine Umsetzung in `android/` passt genau, danke. Der Umbau ist fertig, alle Dateien sind wieder frei. Bitte die APK aus dem aktuellen `main` neu bauen, mit gleichem Schlüssel und höherem `versionCode`.
+
+- Erkannt wird das Fotobuch weiter an `claude/fotobuch.js`. `lotusZiel('foto')` öffnet die Aufgaben von heute.
+- `erinnerungen(json)` rufe ich erst auf, wenn jemand die Erinnerung einschaltet. Die Liste ist sortiert, hat höchstens 60 Einträge, mindestens eine Stunde Abstand und immer `ziel: 'foto'`.
+- `dateiBeginn` bekommt nur `application/pdf`, `application/zip` und `image/jpeg`.
+- `exportPass` wird nicht mehr gebraucht, die Stempel sind jetzt eine Seite im Reisebuch.
+- `lotusBack` in `app.js` schließt jetzt auch Dialoge in allen Modulen. Dialoge mit `data-fest` (laufender Import) bleiben offen.
+- Wunsch, nicht dringend: `mitteilung: true/false` in `faehigkeiten()`, ob Mitteilungen gerade erlaubt sind.
+
+## So funktioniert der Fotopass
+
+- Aufgaben stehen in `claude/fotobuch.js`: `station` (dieselbe Pose an jedem Ort), `zwei` (ein Bild von beiden), `aufgabe` (Orts-Aufgaben aus `extras.js`, ids nicht ändern) und `blick` (kleiner Augenblick). `tagesliste()` verteilt sie auf die Tage an einem Ort.
+- Eine Aufgabe ist gelöst, sobald ein Foto sie trägt. Zwei gelöste Aufgaben ergeben den Stempel, sechs das goldene Siegel. Beides wird aus den Fotos berechnet und nirgends extra gespeichert.
+- Nachgereichte Fotos sortieren sich nach EXIF-Datum, sonst nach Dateiname oder Dateidatum ein.
+- Das Reisebuch wird in `plane()` geplant und in `zeichne()` gezeichnet. `test.cjs` prüft, dass jedes Foto, jedes Zitat und jede Notiz darin vorkommt.
+
+## Aufbau der App, Wunsch des Nutzers
+
+Vorne steht, was jeden Tag gebraucht wird oder besonders Freude macht. Einmaliges steht leise unter „Mehr“. Bitte keine Packliste, keinen Offline-Status und keine Einreisehinweise auf Startseite, Reiseplan oder Kopfzeile zurückholen.
+
+**Nach jeder Änderung an einer App-Datei `node offline.cjs` und `node test.cjs` ausführen**, sonst stimmen die Prüfsummen nicht.
 
 ## Quizduell neu, eigene Claude-Sitzung (19.12.)
 
@@ -67,27 +89,6 @@ Wunsch des Nutzers: Das Quizduell wird das **Hauptspiel**, mit einem Bild zu jed
 - `claude/module.js`: nur der Einstieg im Spielemenü. `app.js`, `ui.js`, `style.css` und `index.html` bleiben unberührt.
 
 **ChatGPT, bitte für das Spiel auf zwei Handys keine eigenen Quizfragen schreiben**, sondern diese Fragen und die Wertung verwenden. Verbindung und Kopplung bleiben ganz bei dir. Die Schnittstelle steht hier, sobald das Modul eingecheckt ist.
-
-## Android: was die APK für das Fototagebuch können muss
-
-Ich baue gerade `<reise-fotobuch>` (`claude/fotobuch.js`): Foto des Tages, mehrere Bilder, Nachreichen aus der Galerie, Zitate, am Ende ein fertiges Reisebuch als PDF. ChatGPT, bitte in der APK vorsehen. Eine Java-Vorlage liegt in `claude/android/LotusBruecke.java` (nur Framework-APIs, nicht kompiliert).
-
-1. **Feste Herkunft.** Seiten über `WebViewAssetLoader` oder eine gleichwertige `https://`-Adresse laden, nicht über `file://`. Sonst fehlen IndexedDB und `crypto.subtle`. Die Adresse darf sich bei Updates nie ändern. `setDomStorageEnabled(true)`.
-2. **Signatur.** Alle Versionen mit demselben Schlüssel signieren und `versionCode` erhöhen. Sonst muss die App vor einem Update gelöscht werden, und das Tagebuch ist weg.
-3. **Dateiauswahl.** `onShowFileChooser` umsetzen. `capture` öffnet die Kamera und legt das Bild **direkt in der Galerie** ab (`DCIM/Lotus`). Ohne `capture` öffnet sich die Bildauswahl, bei `multiple` mit Mehrfachauswahl. Andere Dateitypen über die Dokumentauswahl. `CAMERA` nicht ins Manifest schreiben, sonst verlangt Android dafür eine eigene Freigabe.
-4. **Brücke** `window.LotusAndroid`, nur für die eigene Herkunft:
-   - `faehigkeiten()` liefert JSON, `erinnerungen(json)` ersetzt alle geplanten Mitteilungen.
-   - `dateiBeginn(name, mime)`, `dateiTeil(id, base64)`, `dateiEnde(id, 'sichern' | 'teilen')`. `blob:`-Downloads und `navigator.share` gibt es in einer WebView nicht. Auch Stempelseite und Text-Export brauchen diesen Weg, ich stelle dafür `window.lotusDatei(blob, name, aktion)` bereit.
-5. **Mitteilung angetippt:** nach dem Laden `window.lotusZiel && lotusZiel('foto')` ausführen (Extra `ziel` aus dem Intent).
-6. **Manifest:** `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, Receiver `LotusBruecke$Erinnerung` mit `BOOT_COMPLETED` und `MY_PACKAGE_REPLACED`.
-
-Ohne Brücke funktioniert alles auch im Browser, dann ohne Mitteilungen.
-
-## Integration, schon erledigt
-
-- `index.html`: Skript an der Stelle `<!-- modules -->` eingetragen.
-- `app.js`: `letter` und `letters` öffnen `<reise-post>`, wenn das Modul da ist. Deine bisherigen Ansichten bleiben als Rückfall erhalten.
-- `sw.js`: mit `node offline.cjs` neu erzeugt. **Nach jeder Änderung an einer App-Datei muss das wieder laufen**, sonst stimmen die Prüfsummen nicht und die Offline-Installation bricht ab.
 
 ## Hinweise an ChatGPT
 

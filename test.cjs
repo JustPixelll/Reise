@@ -4,10 +4,10 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
-const env={window:{}, HTMLElement:class {}, customElements:{get(){},define(){}}, console};
+const env={window:{}, setTimeout, Blob, DataView, ArrayBuffer, TextEncoder, TextDecoder, URL, crypto:crypto.webcrypto, addEventListener(){}, dispatchEvent(){}, Event:class {}, HTMLElement:class {}, customElements:{get(){},define(){}}, console};
 env.window=env;
 vm.createContext(env);
-for (const file of ['guide.js','phrases.js','extras.js','safety.js','claude/module.js'])vm.runInContext(read(file),env,{filename:file});
+for (const file of ['guide.js','phrases.js','extras.js','safety.js','claude/module.js','claude/fotobuch.js'])vm.runInContext(read(file),env,{filename:file});
 const ids=env.REISE_MODULE.orte;
 assert.equal(ids.length,7);
 for (const id of ids){
@@ -31,6 +31,35 @@ for(let seed=0;seed<30;seed++){
   const total=[...s.dan,...s.punkte].reduce((a,b)=>a+b)+10*Object.values(s.quan).filter(Boolean).length;
   assert.equal(total,70);
  }
+}
+async function testFotopass(){
+ const T=env.REISE_FOTOBUCH.test;
+ // Every task resolves to text and an existing woodcut, every day offers work, nothing is asked twice.
+ for(const id of T.IDS()){const a=T.aufgabe(id);assert.ok(a?.titel&&a.text&&env.REISE_MODULE.test.MOTIVE[a.motiv],id)}
+ for(const ort of ids)for(let n=1;n<=5;n++){
+  const seen=[];
+  for(let k=0;k<n;k++){const l=T.tagesliste(ort,k,n,false);assert.ok(l.length>=3&&l.length<=5);assert.equal(l[0].art,'zwei');seen.push(...l.map(a=>a.id))}
+  assert.equal(new Set(seen).size,seen.length,ort+n);
+  for(let q=1;q<=4;q++)assert.ok(seen.includes('aufgabe:'+ort+'-'+q),ort+q);
+ }
+ assert.equal(T.namensZeit('IMG-20261222-WA0003.jpg'),'2026-12-22T12:00:00');
+ assert.equal(T.namensZeit('1000012345.jpg'),null);
+ // The finished book must contain every photo, every quote and the full text of every note.
+ for(const n of [0,1,2,3,5,6,7,11,16,23,60]){
+  const tageListe=['2026-01-01','2026-01-02','2026-01-03'].map((tag,i)=>({tag,datum:tag,ort:i<2?'hanoi':'lanha',titel:'Demo',nr:i+1,programm:[]}));
+  const bilder=Array.from({length:n},(_,i)=>({id:'b'+i,tag:tageListe[(i*i)%3].tag,b:[4,3,16][i%3],h:[3,4,9][i%3],text:i%7===3?'Demo '.repeat(20):'',wer:'',stern:i%9===2,auftrag:i===1?'station:hanoi':''}));
+  const zitate=Array.from({length:n%8},(_,i)=>({id:'z'+i,tag:tageListe[i%3].tag,text:'Demo '+i,wer:''}));
+  const lang=('Ein Satz für die Notiz. ').repeat(n*9).trim();
+  const buch=T.plane({bilder,zitate,tageListe,notizen:lang?{'2026-01-02':lang}:{},stempel:{}});
+  const drin=new Set(buch.filter(s=>['kapitel','tag','gross'].includes(s.art)).flatMap(s=>[s.bild,...(s.bilder||[])]).filter(Boolean).map(b=>b.id));
+  assert.equal(drin.size,n,'Fotos '+n);
+  assert.equal(buch.flatMap(s=>s.worte||[]).length,zitate.length,'Zitate '+n);
+  assert.equal(buch.filter(s=>s.art==='tag').map(s=>s.text).filter(Boolean).join(' '),lang,'Notiz '+n);
+ }
+ const daten=[['a.json',new Blob(['{}'])],['bilder/ä.jpg',new Blob([new Uint8Array(70000).fill(7)])]];
+ const z=await T.zip(daten.map(([n,b])=>[n,async()=>b])),u=await T.unzip(z);
+ for(const [n,b] of daten)assert.deepEqual(Buffer.from(await u.get(n).arrayBuffer()),Buffer.from(await b.arrayBuffer()));
+ await assert.rejects(T.unzip(new Blob(['kein zip'])));
 }
 async function testSW(scope){
  const handlers={},saved=new Map(),storage=new Map();
@@ -74,6 +103,7 @@ async function testSeal(){
  await testSW('https://example.org/');
  await testSW('https://example.org/Reise/');
  await testSeal();
- console.log('OK · Guide, phrases, SOS, 28 photo tasks, game scoring, offline manifest, navigation and gift round-trip.');
+ await testFotopass();
+ console.log('OK · Guide, phrases, SOS, photo pass, travel book, game scoring, offline manifest, navigation and gift round-trip.');
 })().catch(err=>{console.error(err);process.exitCode=1});
 

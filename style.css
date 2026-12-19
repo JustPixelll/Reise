@@ -284,3 +284,11 @@ dialog.wide .sheetBody>.muted{font-size:.92rem}
 .letterArt+.post .eyebrow{letter-spacing:.07em}
 .letterArt+.post+.row>.pill{flex:1 1 136px;font-size:.95rem;white-space:normal;line-height:1.18}
 @media(max-height:700px){.letterArt{height:100px}.letterArt+.post{padding:12px 14px}}
+
+/* Fotopass als Hauptfunktion, Einmaliges leise */
+.group{margin-top:34px;font-size:1.5rem}
+.quiet{margin-top:10px}
+.quiet .dayRow{justify-content:flex-start;gap:14px;width:100%;text-align:left;font-weight:400}
+.quiet .dayRow svg{flex:none;color:var(--teal)}
+.quiet .dayRow span{font-size:1rem}
+@media(max-width:600px){nav{grid-template-columns:.9fr 1.14fr 1.2fr 1.28fr .8fr}}

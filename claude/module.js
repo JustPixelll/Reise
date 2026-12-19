@@ -1,5 +1,5 @@
 /*
- * Reise-Module von Claude: <reise-spiele> <reise-pass> <reise-sprache> <reise-post>
+ * Reise-Module von Claude: <reise-spiele> <reise-sprache> <reise-post>, dazu Holzschnitte und Stempel
  * Ein klassisches Skript ohne Abhängigkeiten, ohne Build, ohne Netzzugriff.
  * Schnittstelle und Datenformate: siehe CLAUDE.md
  * Bildsprache: Đông-Hồ-Holzschnitt. Flächige Naturfarben, leicht verrutschter Druck, dunkle Kontur.
@@ -143,6 +143,81 @@
       name: 'Drachenfrucht', text: 'Wächst auf einem Kaktus und blüht nur nachts.',
       f: '<path class="d" d="M50 2 58 18 70 8 68 24 86 22 76 36 92 44 78 50H22L8 44 24 36 14 22 32 24 30 8 42 18Z"/><ellipse class="b" cx="50" cy="56" rx="33" ry="38"/><ellipse class="e" cx="50" cy="57" rx="25" ry="30"/>',
       l: '<path d="M22 42 8 44 20 34 14 22 30 25 30 8 42 19 50 2 58 19 70 8 70 25 86 22 80 34 92 44 78 42"/><ellipse class="rotk" cx="50" cy="56" rx="33" ry="38"/><ellipse class="papier" cx="50" cy="57" rx="25" ry="30"/><g class="k"><circle cx="42" cy="42" r="1.8"/><circle cx="55" cy="38" r="1.8"/><circle cx="62" cy="50" r="1.8"/><circle cx="48" cy="52" r="1.8"/><circle cx="36" cy="56" r="1.8"/><circle cx="57" cy="62" r="1.8"/><circle cx="43" cy="66" r="1.8"/><circle cx="53" cy="75" r="1.8"/><circle cx="64" cy="70" r="1.8"/><circle cx="36" cy="72" r="1.8"/></g>'
+    },
+    zwei: {
+      name: 'Ihr zwei', text: 'Das beste Motiv der Reise. Es ist immer dabei.',
+      f: '<path class="b" d="M6 92Q6 62 29 62Q50 62 50 92Z"/><path class="a" d="M50 92Q50 60 72 60Q95 60 95 92Z"/><circle class="e" cx="29" cy="47" r="13"/><circle class="e" cx="72" cy="45" r="13"/><path class="c" d="M29 16 52 42H6Z"/><path class="g" d="M52 36Q72 26 92 36L86 30Q84 16 72 16Q60 16 58 30Z"/>',
+      l: '<path d="M6 92Q6 62 29 62Q50 62 50 92M50 92Q50 60 72 60Q95 60 95 92M2 92H98M17 42Q15 61 29 61Q43 61 41 42M60 35Q57 59 72 59Q87 59 84 35M24 53Q29 57 34 53M67 51Q72 55 77 51"/><path class="papier" d="M29 16 52 42H6Z"/><path d="M29 16 21 42M29 16 37 42"/><path class="papier" d="M50 38Q72 27 94 38M58 33Q59 15 72 15Q85 15 86 33"/><circle class="k" cx="24" cy="47" r="1.6"/><circle class="k" cx="34" cy="47" r="1.6"/><circle class="k" cx="67" cy="44" r="1.6"/><circle class="k" cx="77" cy="44" r="1.6"/>'
+    },
+    moped: {
+      name: 'Moped', text: 'Transportiert Familien, Kühlschränke und Goldfische. Manchmal gleichzeitig.',
+      f: '<path class="c" d="M8 36H42V58H8Z"/><path class="b" d="M13 16H37V36H13Z"/><path class="d" d="M18 3H33V16H18Z"/><path class="a" d="M12 62H50L58 72H66L72 50H80L86 66 78 72H70L64 82H36Q34 66 12 72Z"/>',
+      l: '<path d="M8 36H42V58H8ZM13 16H37V36H13ZM18 3H33V16H18ZM25 36V58M25 16V36M12 62H50L58 72H64L72 48 66 40M72 48 84 72M62 82H38M12 62V70M66 40H78M74 46H82"/><circle class="papier" cx="24" cy="82" r="12"/><circle class="papier" cx="84" cy="82" r="12"/><circle class="k" cx="24" cy="82" r="3"/><circle class="k" cx="84" cy="82" r="3"/><path d="M42 58 56 62"/>'
+    },
+    bruecke: {
+      name: 'Rote Brücke', text: 'Sie führt in Hanoi zum Jadeberg-Tempel. Ihr Name bedeutet Morgensonne.',
+      f: '<path class="b" d="M2 62Q50 22 98 62V72Q50 34 2 72Z"/><path class="a" d="M0 84H100V94H0Z"/>',
+      l: '<path d="M2 62Q50 22 98 62V72Q50 34 2 72ZM4 50Q50 10 96 50M8 47V58M22 37V47M36 31V41M50 29V39M64 31V41M78 37V47M92 47V58M22 60V84M36 51V84M50 49V84M64 51V84M78 60V84"/><path d="M2 86Q14 81 26 86T50 86T74 86T98 85M10 94H36M50 94H88"/>'
+    },
+    glaeser: {
+      name: 'Anstoßen', text: 'Một, hai, ba, dzô! Auf Laotisch heißt es Tam tschok.',
+      f: '<path class="c" d="M16 46 45 37 50 74 29 81Z"/><path class="g" d="M84 46 55 37 50 74 71 81Z"/>',
+      l: '<path d="M12 32 43 22 51 76 28 84ZM88 32 57 22 49 76 72 84ZM16 46 45 37M84 46 55 37M28 50 34 62M72 50 66 62"/><path class="rot" d="M50 4V12M36 7 40 14M64 7 60 14"/><path d="M20 94H80"/>'
+    },
+    spirale: {
+      name: 'Räucherspirale', text: 'Eine große Spirale glimmt mehrere Tage lang. So lange bleibt der Wunsch in der Luft.',
+      f: '<ellipse class="b" cx="50" cy="76" rx="38" ry="13"/><ellipse class="papierk" cx="50" cy="74" rx="30" ry="8"/><ellipse class="c" cx="50" cy="56" rx="27" ry="9"/><ellipse class="b" cx="50" cy="40" rx="17" ry="6"/>',
+      l: '<ellipse cx="50" cy="76" rx="38" ry="13"/><ellipse cx="50" cy="74" rx="30" ry="8"/><ellipse cx="50" cy="56" rx="27" ry="9"/><ellipse cx="50" cy="55" rx="20" ry="5"/><ellipse cx="50" cy="40" rx="17" ry="6"/><ellipse cx="50" cy="28" rx="8" ry="3"/><path d="M50 4V28M42 28 12 74M58 28 88 74"/><path d="M88 78Q96 72 90 64T94 48"/>'
+    },
+    gesicht: {
+      name: 'Bayon', text: 'Rund zweihundert steinerne Gesichter lächeln hier in alle Richtungen.',
+      f: '<path class="c" d="M16 36Q18 10 50 6Q82 10 84 36V74Q80 92 50 94Q20 92 16 74Z"/><path class="d" d="M16 36Q18 10 50 6Q82 10 84 36Q50 26 16 36Z"/>',
+      l: '<path d="M16 36Q18 10 50 6Q82 10 84 36V74Q80 92 50 94Q20 92 16 74ZM16 36Q50 26 84 36M30 31V12M50 29V6M70 31V12M16 52 8 48V70L16 72M84 52 92 48V70L84 72"/><path d="M24 48Q34 41 44 48M56 48Q66 41 76 48M26 54Q34 60 42 54M58 54Q66 60 74 54M46 50 42 68Q50 73 58 68L54 50M28 77Q36 74 43 77Q50 80 57 77Q64 74 72 77Q50 89 28 77Z"/>'
+    },
+    dino: {
+      name: 'Der Stegosaurus von Ta Prohm', text: 'Seit achthundert Jahren in Stein und bis heute ungeklärt.',
+      f: '<path class="d" d="M4 62Q16 62 22 52Q34 34 54 36Q74 40 80 58Q88 56 92 62Q98 70 88 72H78L76 88H66L64 74H40L38 88H28L26 70Q16 74 4 62Z"/><path class="b" d="M22 50 20 34 32 40 34 22 46 35 54 18 60 36 74 28 74 46Q62 34 46 37Q30 40 22 50Z"/>',
+      l: '<path d="M4 62Q16 62 22 52Q34 34 54 36Q74 40 80 58Q88 56 92 62Q98 70 88 72H78L76 88H66L64 74H40L38 88H28L26 70Q16 74 4 62Z"/><path d="M22 51 20 34 32 41 34 22 46 35 54 18 60 37 74 28 75 48M8 64 4 54M14 62 12 52"/><circle class="k" cx="87" cy="64" r="1.8"/><path d="M40 54Q52 48 64 56M18 94H86"/>'
+    },
+    stelzenhaus: {
+      name: 'Stelzenhaus', text: 'Am Tonlé Sap steigt das Wasser um viele Meter. Die Häuser warten schon darauf.',
+      f: '<path class="c" d="M24 34H78V54H24Z"/><path class="b" d="M14 36 28 12H74L88 36Z"/><path class="a" d="M0 86H100V96H0Z"/>',
+      l: '<path d="M14 36 28 12H74L88 36ZM24 36V54H78V36M18 54H84M28 54V86M44 54V86M62 54V86M76 54V86M28 70 44 54M62 54 76 70"/><path class="papier" d="M32 42H42V54H32ZM56 42H70V49H56Z"/><path d="M36 12 28 36M50 12V36M66 12 74 36M84 54 94 86M90 54 100 86M86 62H93M89 72H96"/><path d="M2 88Q14 83 26 88T50 88T74 88T98 87"/>'
+    },
+    baum: {
+      name: 'Lebensbaum', text: 'Als Glasmosaik wächst er an der Rückwand von Wat Xieng Thong.',
+      f: '<circle class="d" cx="50" cy="26" r="20"/><circle class="d" cx="24" cy="42" r="17"/><circle class="c" cx="76" cy="42" r="17"/><path class="b" d="M44 92Q50 66 46 48H54Q52 66 58 92Z"/>',
+      l: '<circle cx="50" cy="26" r="20"/><circle class="papier" cx="24" cy="42" r="17"/><circle class="papier" cx="76" cy="42" r="17"/><path d="M42 92Q50 70 47 44M58 92Q51 70 53 44M47 62Q34 60 26 44M53 58Q66 58 74 44M50 46V18M50 32 42 24M50 28 58 20M26 44 18 38M74 44 82 38M20 92H80"/><circle class="k" cx="38" cy="30" r="1.8"/><circle class="k" cx="62" cy="32" r="1.8"/><circle class="k" cx="30" cy="36" r="1.8"/><circle class="k" cx="70" cy="50" r="1.8"/>'
+    },
+    wasserfall: {
+      name: 'Kuang Si', text: 'Gelöster Kalk färbt das Wasser türkis und baut nebenbei die Becken.',
+      f: '<path class="d" d="M4 6H34V40H4ZM66 6H96V40H66Z"/><path class="a" d="M34 10H66V44H34Z"/><path class="a" d="M14 50H86V66H14Z"/><path class="a" d="M4 76H96V92H4Z"/>',
+      l: '<path d="M4 8Q14 2 24 8T34 12V42M96 8Q86 2 76 8T66 12V42M42 12V42M50 10V42M58 12V42M4 8V44M96 8V44"/><path d="M14 46Q50 38 86 46V62Q50 72 14 62ZM4 74Q50 64 96 74V88Q50 98 4 88Z"/><path class="hell" d="M26 55Q38 59 50 55T74 55M18 82Q34 87 50 82T82 82"/><path d="M28 66V72M44 68V74M60 68V74M74 66V72"/>'
+    },
+    sonne: {
+      name: 'Abendsonne', text: 'In den Tropen geht sie schnell unter. Gläser also früh genug bestellen.',
+      f: '<circle class="b" cx="50" cy="42" r="28"/><path class="a" d="M0 58H100V90H0Z"/><path class="c" d="M40 62H60V68H40ZM34 74H66V79H34Z"/>',
+      l: '<path d="M22 46Q22 14 50 14Q78 14 78 46Q78 52 76 57M22 46Q22 52 24 57M2 57H98"/><path class="hell" d="M38 65H62M32 76H68M42 86H58"/><path class="hell" d="M8 68H20M80 70H94M10 82H22M78 84H90"/><path d="M6 22Q12 16 17 22Q22 16 28 22M76 10Q81 5 85 10Q89 5 94 10"/>'
+    },
+    spuren: {
+      name: 'Zwei Spuren', text: 'Der Wind räumt die Dünen jede Nacht wieder auf.',
+      f: '<path class="c" d="M0 60Q30 30 62 46T100 40V96H0Z"/><path class="b" d="M0 60Q30 30 62 46Q40 66 34 96H0Z"/><circle class="g" cx="80" cy="18" r="10"/>',
+      l: '<path d="M0 60Q30 30 62 46T100 40M62 46Q40 66 34 96"/><circle cx="80" cy="18" r="10"/><g class="k"><ellipse cx="56" cy="90" rx="4.5" ry="6"/><ellipse cx="70" cy="84" rx="4.2" ry="5.6"/><ellipse cx="60" cy="74" rx="3.6" ry="5"/><ellipse cx="73" cy="68" rx="3.3" ry="4.5"/><ellipse cx="66" cy="60" rx="2.8" ry="3.7"/><ellipse cx="77" cy="55" rx="2.4" ry="3.2"/></g><path d="M8 72Q18 62 28 66M6 86Q14 78 22 80"/>'
+    },
+    auge: {
+      name: 'Bootsauge', text: 'Damit das Boot den Weg findet und Flussgeister wegschauen.',
+      f: '<path class="b" d="M0 24H100V80H0Z"/><path class="papierk" d="M12 54Q50 14 92 46Q62 82 12 54Z"/><circle class="a" cx="54" cy="48" r="15"/>',
+      l: '<path d="M0 24H100M0 80H100M0 32H100"/><path d="M12 54Q50 14 92 46Q62 82 12 54Z"/><circle cx="54" cy="48" r="15"/><circle class="k" cx="54" cy="48" r="7"/><path d="M2 90Q14 85 26 90T50 90T74 90T98 89"/>'
+    },
+    haengematte: {
+      name: 'Hängematte', text: 'In manchen Cafés ersetzt sie den Stuhl. Aufstehen ist freiwillig.',
+      f: '<path class="c" d="M16 42Q50 92 84 42Q52 70 16 42Z"/><path class="d" d="M12 22Q0 10 2 26Q8 18 12 22Q20 4 30 14Q18 14 12 22ZM88 22Q100 10 98 26Q92 18 88 22Q80 4 70 14Q82 14 88 22Z"/>',
+      l: '<path d="M12 22Q16 56 10 94M88 22Q84 56 90 94M12 22Q0 10 2 26Q8 18 12 22Q20 4 30 14Q18 14 12 22Q22 18 26 28M88 22Q100 10 98 26Q92 18 88 22Q80 4 70 14Q82 14 88 22Q78 18 74 28"/><path d="M14 42Q50 92 86 42Q52 70 14 42M30 54 34 66M50 60V76M70 54 66 66"/><path d="M4 94H96"/>'
+    },
+    post: {
+      name: 'Hauptpost', text: 'Bis heute ein echtes Postamt. Die Karte nach Hause kommt an, nur eben später.',
+      f: '<path class="c" d="M8 40H92V88H8Z"/><path class="b" d="M4 34H96V41H4Z"/><path class="c" d="M30 34Q32 10 50 10Q68 10 70 34Z"/><path class="d" d="M38 88V62Q50 48 62 62V88Z"/>',
+      l: '<path d="M8 41V88M92 41V88M4 34H96V41H4ZM30 34Q32 10 50 10Q68 10 70 34M2 88H98M50 10V3"/><circle class="papier" cx="50" cy="25" r="7"/><path d="M50 21V25L53 27M38 88V62Q50 48 62 62V88M50 55V88M38 70H62M16 88V60Q22 52 28 60V88M72 88V60Q78 52 84 60V88"/>'
     }
   };
 
@@ -174,6 +249,11 @@
     .leer{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;padding:10px 18px;border:1.5px solid var(--petrol);border-radius:6px;color:var(--petrol);font-weight:600;text-align:center}
     .text{display:inline-flex;align-items:center;min-height:44px;color:var(--petrol);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
     .leise{color:var(--leise)}
+    .zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    label.voll,label.leer,label.text{cursor:pointer;position:relative}
+    label:focus-within{outline:3px solid var(--gelb);outline-offset:3px}
+    .blatt .zwei{margin-top:20px}.blatt .zwei .voll{margin-top:0}
+    @media(max-width:350px){.zwei{grid-template-columns:1fr}}
     .kopf{display:flex;align-items:center;gap:12px;min-height:52px;margin-bottom:10px}
     .kopf h2,.kopf h3{flex:1}
     .zu{flex:none;width:44px;height:44px;margin-left:-10px;display:grid;place-items:center}
@@ -772,231 +852,7 @@
       (datum ? '<text x="100" y="' + (flach ? 138 : tor ? 149 : sechs ? 150 : 147) + '" font-size="12.5" letter-spacing="1" ' + schrift + '>' + datumKurz(datum) + '</text>' : '') + '</g></svg>';
   }
 
-  /* ---------- Fotos bleiben in der Gerätedatenbank ---------- */
-
-  const fotos = {
-    offen: null,
-    db() {
-      return this.offen ||= new Promise((ok, nein) => {
-        const r = indexedDB.open('reise-claude', 1);
-        r.onupgradeneeded = () => r.result.createObjectStore('fotos');
-        r.onsuccess = () => ok(r.result);
-        r.onerror = () => nein(r.error);
-      });
-    },
-    async tu(modus, fn) {
-      const db = await this.db();
-      return new Promise((ok, nein) => {
-        const t = db.transaction('fotos', modus);
-        const r = fn(t.objectStore('fotos'));
-        t.oncomplete = () => ok(r && r.result);
-        t.onerror = t.onabort = () => nein(t.error);
-      });
-    },
-    hol(id) { return this.tu('readonly', s => s.get(id)); },
-    leg(id, blob) { return this.tu('readwrite', s => s.put(blob, id)); },
-    weg(id) { return this.tu('readwrite', s => s.delete(id)); },
-    async kleiner(datei) {
-      const url = URL.createObjectURL(datei);
-      try {
-        const img = new Image();
-        img.src = url;
-        await img.decode();
-        const f = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        return await new Promise((ok, nein) => c.toBlob(b => b ? ok(b) : nein(new Error('Bild leer')), 'image/jpeg', .82));
-      } finally { URL.revokeObjectURL(url); }
-    }
-  };
-
-  /* ---------- <reise-pass> ---------- */
-
   const INK = { hanoi: '#b7472c', lanha: '#103f40', cantho: '#8a5a12', saigon: '#b7472c', muine: '#103f40', siemreap: '#8a5a12', luang: '#3f6651' };
-  const KAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-
-  class Pass extends Basis {
-    static stil = `
-      .buehne{max-width:620px;margin:0 auto;padding:4px 0 12px}
-      .deckel{position:relative;padding:30px 22px 26px;border-radius:6px 16px 16px 6px;background:var(--petrol);color:#eec873;text-align:center;box-shadow:inset 10px 0 0 #0b3031,inset 12px 0 0 #2b5a59}
-      .deckel svg{width:104px;margin:0 auto 12px;display:block}
-      .deckel h2{font-size:34px;color:#f6dc9d}
-      .deckel p{margin-top:6px;color:#e9dcb9}
-      .reihe{display:flex;justify-content:center;gap:9px;margin-top:20px}
-      .reihe i{width:15px;height:15px;border-radius:50%;border:1.5px solid #eec873}.reihe i.da{background:#eec873}
-      .tipp{margin:18px 4px 6px}
-      .seite{position:relative;margin-top:14px;padding:20px 18px 12px;border-radius:4px 14px 14px 4px;background:#fffdf7;border:1px solid var(--linie);overflow:hidden}
-      .seite::before{content:"";position:absolute;inset:0 0 auto;height:190px;pointer-events:none;opacity:.5;background:repeating-radial-gradient(ellipse 60% 120% at 82% 50%,transparent 0 7px,#ece5d6 7px 8px)}
-      .seite>*{position:relative}
-      .oben{display:grid;grid-template-columns:1fr 158px;align-items:center;min-height:158px;gap:8px;width:100%}
-      .ort{display:block;font:400 27px/1.15 var(--titel);letter-spacing:-.02em;color:var(--petrol)}.wie{display:block;margin-top:6px;color:var(--leise)}.mehr{display:inline-block;margin-top:8px;color:var(--petrol);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-      .platz{display:block;position:relative;width:158px;height:158px;color:#b9ae9a}
-      .platz>svg{width:100%;height:100%;transform:rotate(var(--dreh))}
-      .platz.da{color:var(--tinte);mix-blend-mode:multiply}
-      .platz.frisch>svg{animation:stempeln .46s .4s cubic-bezier(.2,.9,.3,1.15) both}
-      @keyframes stempeln{0%{transform:rotate(calc(var(--dreh) - 9deg)) scale(2.1);opacity:0}55%{opacity:1}70%{transform:rotate(var(--dreh)) scale(.95)}}
-      .siegel{position:absolute;right:-4px;bottom:-2px;width:50px;height:50px;border-radius:50%;background:var(--gelb);color:var(--kohle);padding:8px;transform:rotate(10deg)}
-      .siegel svg{width:100%;height:100%;display:block}
-      .aufgaben{margin-top:10px}
-      .aufgaben li{display:grid;grid-template-columns:1fr 58px;gap:10px;align-items:center;border-top:1px solid var(--linie);padding:4px 0}
-      .haken{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;padding:11px 0;min-height:56px;width:100%}
-      .haken i{width:28px;height:28px;border:2px solid var(--kohle);border-radius:5px;display:grid;place-items:center;background:#fff}
-      .haken i svg{width:20px;height:20px;opacity:0}
-      .haken[aria-checked=true] i{background:var(--petrol);border-color:var(--petrol)}.haken[aria-checked=true] i svg{opacity:1}
-      .haken strong{display:block;font-weight:600}
-      .haken span span{display:block;color:var(--leise);font-size:16px;line-height:1.42}
-      .foto{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;color:var(--petrol);border:1.5px solid var(--linie);justify-self:end;position:relative;cursor:pointer}
-      .foto svg{width:25px;height:25px}
-      .foto input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
-      .bildchen{width:56px;height:56px;justify-self:end;padding:3px;background:#fff;border:1px solid var(--linie);box-shadow:0 2px 5px rgba(36,31,27,.22);transform:rotate(2.5deg)}
-      .bildchen img{display:block;width:100%;height:100%;object-fit:cover}
-      .gross{margin:auto;width:min(94vw,640px);padding:12px;background:#fff;border-radius:3px}
-      .gross img{display:block;width:100%;max-height:68dvh;object-fit:contain;background:#eee8dc}
-      .gross p{font:400 20px/1.3 var(--titel);margin:14px 6px}
-      .knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-      .teilen{margin-top:20px}
-      .melde{min-height:24px;margin-top:10px;text-align:center}
-    `;
-
-    get stand() { return store.get('pass', { getan: {}, stempel: {}, mitFoto: {} }); }
-    set stand(v) { store.set('pass', v); }
-    aufgaben(ort) { return ((window.REISE_EXTRAS || {})[ort.id] || []).filter(e => e.id && e.kind === 'Foto-Aufgabe'); }
-    attributeChangedCallback() { if (this.isConnected) this.zeige(); }
-    static observedAttributes = ['ort', 'nur'];
-
-    zeige(frisch) {
-      const st = this.stand;
-      const n = Object.keys(st.stempel).length;
-      const zuerst = this.getAttribute('ort'), nur = this.getAttribute('nur');
-      const orte = ORTE.filter(o => this.aufgaben(o).length && (!nur || o.id === nur)).sort((a, b) => (b.id === zuerst) - (a.id === zuerst));
-      const persoenlich = hatNamen();
-      if (!this._auf) this._auf = new Set([(orte.find(o => o.id === zuerst) || orte.find(o => !st.stempel[o.id]) || orte[0] || {}).id]);
-      const seiten = orte.map((o, i) => {
-        const auf = !!nur || this._auf.has(o.id);
-        const da = st.stempel[o.id], a = this.aufgaben(o), fertig = a.filter(x => st.getan[x.id]).length;
-        const text = fertig === a.length ? 'Alles entdeckt.' : da ? (a.length - fertig === 1 ? 'Für das goldene Siegel fehlt noch eine Aufgabe.' : 'Für das goldene Siegel fehlen noch ' + ['', 'eine', 'zwei', 'drei'][a.length - fertig] + '.') : fertig ? 'Noch eine Aufgabe bis zum Stempel.' : 'Zwei Aufgaben lösen, dann gibt es den Stempel.';
-        return '<section class="seite" data-ort="' + o.id + '"><' + (nur ? 'div' : 'button data-klapp="' + o.id + '" aria-expanded="' + auf + '"') + ' class="oben"><span><span class="ort" role="heading" aria-level="3">' + o.name + '</span><span class="wie">' + text + '</span>' + (nur || auf ? '' : '<span class="mehr">Aufgaben zeigen</span>') + '</span><span class="platz' + (da ? ' da' : '') + (frisch === o.id ? ' frisch' : '') + '" style="--tinte:' + INK[o.id] + ';--dreh:' + [-9, 7, -5, 8, -11, 5, -7][ORTE.indexOf(o)] + 'deg">' + stempel(o, da, { leer: !da }) +
-          (fertig === a.length ? '<span class="siegel"><svg viewBox="-2 -2 106 104">' + bild('lotus', true) + '</svg></span>' : '') + '</span></' + (nur ? 'div' : 'button') + '>' + (!auf ? '' : '<ul class="aufgaben">' +
-          a.map(x => '<li><button class="haken" role="checkbox" aria-checked="' + !!st.getan[x.id] + '" data-a="' + x.id + '"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i><span><strong>' + esc(x.title) + '</strong><span>' + esc(x.body) + '</span></span></button>' +
-            (st.mitFoto[x.id] ? '<button class="bildchen" data-bild="' + x.id + '" aria-label="Foto zu ' + esc(x.title) + ' ansehen"></button>'
-              : '<label class="foto"><span class="sr">Foto zu ' + esc(x.title) + ' hinzufügen</span>' + KAMERA + '<input type="file" accept="image/*" data-foto="' + x.id + '"></label>') + '</li>').join('') + '</ul>') + '</section>';
-      }).join('');
-      this.male((nur ? '' : '<div class="deckel"><svg viewBox="-2 -2 106 104" aria-hidden="true">' + bild('lotus', true) + '</svg><h2>Reisepass</h2><p>' + (persoenlich ? esc(namen().join(' und ')) : 'für Entdecker') + '</p><div class="reihe" role="img" aria-label="' + n + ' von 7 Stempeln gesammelt">' + ORTE.map((_, i) => '<i class="' + (i < n ? 'da' : '') + '"></i>').join('') + '</div></div><p class="tipp">Löst Aufgaben, hakt sie ab oder legt ein Foto dazu. Fotos bleiben nur auf diesem Handy.</p>') +
-        (seiten || '<p>Die Aufgaben werden noch geladen. Öffnet den Reisepass bitte noch einmal.</p>') +
-        (n && !nur ? '<button class="voll teilen" data-teilen>Stempelseite als Bild sichern</button>' : '') + '<p class="melde leise" aria-live="polite"></p>');
-      this.beiKlick('[data-klapp]', el => {
-        const id = el.dataset.klapp;
-        if (!this._auf.delete(id)) this._auf.add(id);
-        this.zeige();
-        this.$('[data-klapp="' + id + '"]').focus({ preventScroll: true });
-      });
-      this.beiKlick('[data-a]', el => this.setze(el.dataset.a, !this.stand.getan[el.dataset.a]));
-      this.$$('[data-foto]').forEach(el => el.addEventListener('change', () => el.files[0] && this.nimmFoto(el.dataset.foto, el.files[0])));
-      this.beiKlick('[data-bild]', el => this.zeigeFoto(el.dataset.bild));
-      this.beiKlick('[data-teilen]', () => this.teile());
-      this.ladeBilder();
-    }
-
-    async ladeBilder() {
-      (this.urls || []).forEach(u => URL.revokeObjectURL(u));
-      this.urls = [];
-      for (const el of this.$$('[data-bild]')) {
-        try {
-          const b = await fotos.hol(el.dataset.bild);
-          if (!b) continue;
-          const u = URL.createObjectURL(b);
-          this.urls.push(u);
-          el.innerHTML = '<img alt="" src="' + u + '">';
-        } catch { /* Datenbank nicht verfügbar */ }
-      }
-    }
-
-    setze(id, an) {
-      const st = this.stand;
-      const ort = ORTE.find(o => this.aufgaben(o).some(a => a.id === id));
-      if (an) st.getan[id] = tagHeute(); else delete st.getan[id];
-      const zahl = this.aufgaben(ort).filter(a => st.getan[a.id]).length;
-      let frisch = null;
-      if (zahl >= 2 && !st.stempel[ort.id]) { st.stempel[ort.id] = tagHeute(); frisch = ort.id; }
-      if (zahl < 2) delete st.stempel[ort.id];
-      this.stand = st;
-      this.zeige(frisch);
-      if (frisch) {
-        this.$('[data-ort="' + frisch + '"] .platz').scrollIntoView({ block: 'center', behavior: ruhig() ? 'auto' : 'smooth' });
-        this.melde('Gestempelt: ' + ort.name);
-        if (navigator.vibrate) navigator.vibrate(40);
-        this.dispatchEvent(new CustomEvent('reise:stempel', { bubbles: true, composed: true, detail: { ort: ort.id } }));
-      } else this.$('[data-a="' + id + '"]')?.focus({ preventScroll: true });
-    }
-
-    melde(t) { const m = this.$('.melde'); if (m) m.textContent = t; }
-
-    async nimmFoto(id, datei) {
-      try {
-        await fotos.leg(id, await fotos.kleiner(datei));
-        const st = this.stand;
-        st.mitFoto[id] = true;
-        this.stand = st;
-        this.setze(id, true);
-      } catch {
-        this.setze(id, true);
-        this.melde('Die Aufgabe ist abgehakt. Das Foto konnte hier nicht abgelegt werden, es bleibt in eurer Fotogalerie.');
-      }
-    }
-
-    async zeigeFoto(id) {
-      const a = ORTE.flatMap(o => this.aufgaben(o)).find(x => x.id === id);
-      const b = await fotos.hol(id).catch(() => null);
-      const u = b ? URL.createObjectURL(b) : '';
-      const d = this.dialog((u ? '<img alt="Euer Foto zu ' + esc(a.title) + '" src="' + u + '">' : '') + '<p>' + esc(a.title) + '</p><div class="knoepfe"><button class="leer" data-loesch>Foto entfernen</button><button class="voll" data-zu>Schließen</button></div>', 'gross');
-      d.addEventListener('close', () => u && URL.revokeObjectURL(u));
-      d.querySelector('[data-loesch]').addEventListener('click', async () => {
-        await fotos.weg(id).catch(() => {});
-        const st = this.stand;
-        delete st.mitFoto[id];
-        this.stand = st;
-        d.close();
-        this.zeige();
-      });
-    }
-
-    async teile() {
-      const st = this.stand;
-      const da = ORTE.filter(o => st.stempel[o.id]);
-      const plaetze = [[285, 380], [785, 365], [535, 645], [245, 895], [835, 820], [530, 1120], [835, 1190]];
-      const stuecke = ORTE.map((o, i) => {
-        if (!da.includes(o)) return '';
-        const [x, y] = plaetze[i], g = 1.7;
-        return '<g color="' + INK[o.id] + '" transform="translate(' + x + ' ' + y + ') rotate(' + [-9, 7, -5, 8, -11, 5, -7][i] + ') scale(' + g + ') translate(-100 -100)">' + stempel(o, st.stempel[o.id], { roh: true }).replace('<svg ', '<svg width="200" height="200" ') + '</g>';
-      }).join('');
-      const titel = hatNamen() ? namen().join(' und ') : 'Unsere Reise';
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1400" viewBox="0 0 1080 1400"><style>.l{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.k{fill:currentColor;stroke:none}</style><rect width="1080" height="1400" fill="#fffdf7"/><rect x="36" y="36" width="1008" height="1328" rx="18" fill="none" stroke="#ded8cb" stroke-width="3"/><text x="540" y="140" text-anchor="middle" font-family="Georgia,serif" font-size="60" fill="#103f40">' + esc(titel) + '</text>' + stuecke + '</svg>';
-      try {
-        const img = new Image();
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-        await img.decode();
-        const c = document.createElement('canvas');
-        c.width = 1080; c.height = 1400;
-        c.getContext('2d').drawImage(img, 0, 0);
-        if (window.LotusAndroid) {
-          window.LotusAndroid.exportPass(c.toDataURL('image/png').split(',')[1]);
-          return;
-        }
-        const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-        const datei = new File([blob], 'Reisepass.png', { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [datei] })) { await navigator.share({ files: [datei] }); return; }
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'Reisepass.png';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        this.melde('Das Bild ist gespeichert.');
-      } catch (e) {
-        if (e && e.name !== 'AbortError') this.melde('Das Bild konnte nicht erstellt werden. Ein Bildschirmfoto funktioniert immer.');
-      }
-    }
-  }
 
   /* ---------- <reise-sprache> ---------- */
 
@@ -1224,8 +1080,8 @@
 
   /* ---------- Anmelden ---------- */
 
-  for (const [name, klasse] of [['reise-spiele', Spiele], ['reise-pass', Pass], ['reise-sprache', Sprache], ['reise-post', Post]]) {
+  for (const [name, klasse] of [['reise-spiele', Spiele], ['reise-sprache', Sprache], ['reise-post', Post]]) {
     if (!customElements.get(name)) customElements.define(name, klasse);
   }
-  window.REISE_MODULE = { version: 1, orte: ORTE.map(o => o.id), motiv: bildSvg, test: { oaqStart, oaqZug, oaqZuege, oaqDenke, FRAGEN, KARTEN, MOTIVE } };
+  window.REISE_MODULE = { version: 2, intern: { Basis, BASIS, ORTE, MOTIVE, INK, store, esc, ruhig, warte, tagHeute, datumLang, datumKurz, privat, namen, hatNamen, bild, bildSvg, stempel }, orte: ORTE.map(o => o.id), motiv: bildSvg, test: { oaqStart, oaqZug, oaqZuege, oaqDenke, FRAGEN, KARTEN, MOTIVE } };
 })();

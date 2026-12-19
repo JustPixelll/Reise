@@ -13,7 +13,8 @@ Ein privater Geschenklink öffnet den Reiseplan auf dem Gerät. Manche Mobilbrow
 - Sieben Ortsführer mit Illustrationen, Zeitfiltern, Merkliste und Quellen. Angegebene Dauer ohne Anfahrt.
 - Wetter, Sonnenzeiten und Regenwahrscheinlichkeit für den gewählten Ort, Euro-Umrechnung mit manueller Kursoption.
 - Sprachkarten, Packliste, SOS-Kontakte, Standortanzeige nach Freigabe und österreichische Reisehinweise.
-- Reisepass mit 28 Fotoaufgaben, Stempeln, lokalen Bildern, vier Spielen und Tagebuch mit Text-Export.
+- Fotopass als Hauptfunktion: jeden Tag drei bis fünf Foto-Aufgaben, Stempel und goldene Siegel, eigene Fotos, Zitate und Notizen. Daraus entsteht ein Reisebuch zum Blättern und als PDF. Zwei Handys lassen sich über eine ZIP-Datei zusammenführen.
+- Vier Spiele für zwei.
 - Im Geschenkmodus zusätzlich Kalender, Tagesablauf, Taxi-Karten, Transfers, persönliche Briefe und ein Link zum Originalplan. Maßgeblich ist der Kalendertag in UTC+7. Alle Programmdaten bilden einen Planungsstand ab. Die App ruft keine Flugstatus- oder Buchungsänderungen ab.
 
 ## Lokal starten und prüfen
@@ -91,5 +92,5 @@ Der QR-Code verweist auf den Unterpfad `/android/#apk=` mit dem geheimen Wert vo
 
 `MainActivity.java` stellt nur für lokale Inhalte ausgewählte Android-Funktionen bereit. Einträge und Bilder bleiben im App-Speicher, bis sie ausdrücklich gesichert oder geteilt werden. Die App öffnet die Systemauswahl für einzelne Bilder und die Dokumentablage für Exporte. Standortzugriff wird erst in der Notfallansicht auf Wunsch angefragt. Der Telefon-Link öffnet die Wählansicht. Eine Deinstallation löscht die lokalen App-Daten.
 
-Die optionale Fotobuch-Schnittstelle unterstützt Kamerabilder über die Systemkamera, Dateiexport und Teilen ab Android 10. Das Buildskript ergänzt den Empfänger und die Berechtigungen für lokale Erinnerungen nur bei mitgeliefertem Fotobuch. Die Brücke unterstützt ausschließlich die von der App benötigten Dateitypen. Das Beispiel unter claude/android wird nicht mitkompiliert.
+Die optionale Fotobuch-Schnittstelle unterstützt Kamerabilder über die Systemkamera, Dateiexport und Teilen ab Android 10. Das Buildskript ergänzt den Empfänger und die Berechtigungen für lokale Erinnerungen nur bei mitgeliefertem Fotobuch. Die Brücke unterstützt ausschließlich die von der App benötigten Dateitypen.
 
