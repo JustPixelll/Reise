@@ -27,23 +27,23 @@ window.GUIDE = {
     ]
   },
   lanha: {
-    intro: 'Auf der Ylang wechselt der Blick mit jeder Kurve. Schon ein paar Minuten am selben Fenster reichen für ein neues Inselpanorama.',
+    intro: 'An Bord wechselt der Blick mit jeder Kurve. Schon ein paar Minuten am selben Fenster reichen für ein neues Inselpanorama.',
     facts: [
       'Die UNESCO zählt im gesamten Welterbe Hạ Long und Cát Bà 1.133 Inseln und Inselchen. Die Lan-Hạ-Bucht ist nur ein Ausschnitt dieser Landschaft.',
       'Die Felstürme waren einst Teil einer Kalklandschaft, in die das Meer vordrang. Direkt über dem Wasser erkennt man mancherorts Kerben, die die Brandung in den Fels gearbeitet hat.',
-      'Die Blumen an Bord der Ylang erzählen eine Geschichte. Vietnamesische Dichtung inspirierte die Gestaltung, die Blütenmotive greifen die Jahreszeiten auf.'
+      'Ein kleines Suchspiel vom Deck aus. Geologen nennen Gruppen aus kegelförmigen Gipfeln „Fengcong“ und einzeln stehende Kalksteintürme „Fenglin“. Erkennt ihr beide Formen?'
     ],
     ideas: [
       { title: 'Den Horizont zeichnen', min: 15, mode: 'An Bord', query: '',
         body: 'Nehmt auf dem Terrassendeck Platz, bei Regen am Fenster. Zeichnet dieselbe Inselkette jeweils in einer einzigen Linie aufs Papier. Wer findet den Felsen des anderen wieder?' },
-      { title: 'Blütensuche im Salon', min: 25, mode: 'An Bord', query: '',
-        body: 'Schaut euch in der Library Lounge und auf dem Weg dorthin die Blumenmotive an. Wählt getrennt ein Lieblingsdetail aus und zeigt es euch danach. Die Crew kennt vielleicht den Namen der Blüte.' },
+      { title: 'Motivsuche im Salon', min: 25, mode: 'An Bord', query: '',
+        body: 'Schaut euch im Salon und auf dem Weg dorthin die Muster in den Stoffen und Holzarbeiten an. Wählt getrennt ein Lieblingsdetail aus und zeigt es euch danach. Welche Formen erinnern euch an das, was draußen am Fenster vorbeizieht?' },
       { title: 'Ein Brief für später', min: 45, mode: 'An Bord', query: '',
-        body: 'Macht es euch bei Regen auf einem Sofa der Library Lounge bequem. Schreibt einander eine Postkarte über den ersten Blick auf die Bucht und tauscht sie erst zu Hause.' },
+        body: 'Macht es euch bei Regen auf einem Sofa im Salon bequem. Schreibt einander eine Postkarte über den ersten Blick auf die Bucht und tauscht sie erst zu Hause.' },
       { title: 'Inseln im Gegenlicht', min: 60, mode: 'An Bord', query: '',
         body: 'Setzt euch vor Sonnenuntergang auf das freigegebene Außendeck. Fotografiert von derselben Stelle einmal im warmen Licht und einmal im Dämmerblau. Bei Nebel achtet auf die Grautöne der hinteren Inseln.' },
       { title: 'Zeit zu zweit im Bordspa', min: 90, mode: 'An Bord', query: '',
-        body: 'Fragt nach dem Behandlungsraum für zwei. Plant rund um die Massage Zeit für die Teeecke ein. Lasst euch freie Termine, Dauer und Preis vorher bestätigen, damit ihr keinen Landgang verpasst.' }
+        body: 'Falls euer Schiff ein Spa hat, fragt nach einem Termin für zwei. Plant rund um die Massage Zeit für Tee ein. Lasst euch freie Termine, Dauer und Preis vorher bestätigen, damit ihr keinen Landgang verpasst.' }
     ],
     sources: [
       { title: 'UNESCO · Hạ Long und Cát Bà', url: 'https://whc.unesco.org/en/list/672/' },

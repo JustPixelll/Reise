@@ -2,19 +2,19 @@
 
 // Run node offline.cjs after changing any app files.
 // BEGIN OFFLINE MANIFEST
-const REVISION = '6272581218c29ddb0bdfd700';
+const REVISION = '9dc73565ebd4e07a8be4eda7';
 const FILES = {
   "DMSans_400Regular.woff": "sha256-OyHgd88ydvKIhiODotpVehqwL8wHJQYX16IdR88Cyso=",
   "DMSans_700Bold.woff": "sha256-szvP+8UlyKdEeAdAm1fbCsIA/gUUVtNh9h5oyFzCvIc=",
   "Fraunces_400Regular.woff": "sha256-IEJpUnyDBcFm0BAWkT6ljLKtIJlUcP1mpt813TAKtQw=",
-  "app.js": "sha256-sMtfGTD7Cxl4PTOc3ugfMmnBxddInHr8ri/z5DU/FQE=",
+  "app.js": "sha256-U3dgHjTLMwpCk2p/Ci8fDPtrfJao0+fZJzLEIk1Ah28=",
   "app.webmanifest": "sha256-5C4XTMpQ1tELchSDPhFamDWyiYvFlcUvJWjTnapVq2I=",
   "bucht.webp": "sha256-qSwVfNeDjGRW8d+QLbFmh/2LxNDWTTxDexIIY22IJQE=",
   "cantho.webp": "sha256-TKveCGZJlw6k/A3HDXVgYb6n4OyRrWYpqm5FRMmEJBE=",
   "claude/module.js": "sha256-qpIyK2AXKvysVW5Q6YsHUDD6KeiYGSVdcetqmsLS96k=",
   "extras.js": "sha256-S9BpAnVEAFWR5P+k+TgPvGggCxkF04do8s76S6Hoadk=",
   "gift.js": "sha256-BC5COxx0JpqZbUpbqoSil3fHBoYUFkV+3heLO3/TrWI=",
-  "guide.js": "sha256-Va0mXKj3C+TA99yb36xpy5yg/QzgQXq6SSkUn89xlnI=",
+  "guide.js": "sha256-T/+kQX+mptt+Yj5M9z9K0j3c//OWEVTVEnDJux7gNqo=",
   "hanoi.webp": "sha256-DjuZRA/Ql9V2rVJKBkPorQXdSysmEiMmoquzgtAjh8c=",
   "helpers.js": "sha256-3y9pHn184nAghh+/34tG0h+GRYuQmFse5gMZTVWvCas=",
   "icon-192.png": "sha256-6eLIQewqOVt4sIviok7yrwnr75gcNYFPzwTNKbZ7rT0=",
@@ -28,7 +28,7 @@ const FILES = {
   "safety.js": "sha256-B9KaIkXtdrz9sS8TWeXBWE1CxQABSmWr67/RhRLi1Ls=",
   "saigon.webp": "sha256-9utcfrGHdqA9rXgKOmsy5/45T4xG9ELlcrSA0ewrcWI=",
   "siemreap.webp": "sha256-aeK+rtrSVqA5QuHKPQVfP9litjPsrRVCRPaOutNPcz4=",
-  "style.css": "sha256-X7NPlKmx1uDuygVhxRsksA4/sPe9StEnYy7UcxMZj6M=",
+  "style.css": "sha256-HPrnNS/E+93WP9bhMzE6llM7j/MFC7qoRMermt8bGNs=",
   "ui.js": "sha256-R8NBH7PQ/VziGg+Ja6iQlpplO6Kzje/vkiVJCJTkUrM="
 };
 // END OFFLINE MANIFEST
@@ -36,8 +36,11 @@ const FILES = {
 const scope = self.registration.scope;
 const prefix = 'reise:static:' + encodeURIComponent(scope) + ':';
 const cacheName = prefix + REVISION;
-const assets = new Map(Object.entries(FILES).map(([path, hash]) => [new URL(path, scope).href, hash]));
-const start = new URL('index.html', scope).href;
+// Some hosts canonicalize /index.html to /. Request that final URL directly.
+const start = scope;
+const index = new URL('index.html', scope).href;
+const assets = new Map(Object.entries(FILES).map(([path, hash]) =>
+  [path === 'index.html' ? start : new URL(path, scope).href, hash]));
 
 async function install() {
   if (!assets.has(start)) throw new Error('index.html fehlt. Bitte node offline.cjs ausführen.');
@@ -73,10 +76,18 @@ self.addEventListener('fetch', event => {
   // responses in Cache Storage. Both entry paths open the same offline page.
   url.hash = '';
   url.search = '';
-  const key = url.href === scope ? start : url.href;
+  const key = url.href === index ? start : url.href;
   if (!assets.has(key)) return;
   event.respondWith(caches.match(key, {cacheName, ignoreVary: true})
-    .catch(() => undefined).then(response => response || fetch(request)));
+    .catch(() => undefined).then(response => {
+      if (!response) return fetch(request);
+      if (request.mode === 'navigate' && response.redirected) {
+        return new Response(response.body, {
+          status: response.status, statusText: response.statusText, headers: response.headers
+        });
+      }
+      return response;
+    }));
 });
 
 async function complete() {

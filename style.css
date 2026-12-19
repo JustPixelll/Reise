@@ -271,3 +271,9 @@ input:checked+span{text-decoration:line-through;color:var(--muted)}
 .checks summary{color:var(--teal)}
 .cover.smallArt{object-position:center 46%}
 
+dialog.wide .sheetBody{padding:12px clamp(12px,4vw,25px) calc(25px + env(safe-area-inset-bottom))}
+dialog.wide .sheetBody>.pill,dialog.wide .sheetBody>.muted{margin:10px 0}
+dialog.wide .sheetBody>.muted{font-size:.92rem}
+@media(min-width:601px){
+ .hero:not(.short) .cover{object-position:center 47%}
+}

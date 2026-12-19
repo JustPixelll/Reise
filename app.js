@@ -1,7 +1,48 @@
 
 'use strict';
 const has=key=>!!customElements.get('reise-'+key);
-let firstDay=here();
+let firstDay=here(), temporary=false, accessValue=null;
+const pendingNotes=new Map();
+const noteText=k=>pendingNotes.has(k)?pendingNotes.get(k):get(k,'');
+function persistNote(input){
+ const key=noteKey(Number(input.dataset.index)),value=input.value;
+ if(keep(key,value)){pendingNotes.delete(key);$('#noteStatus').textContent='Auf diesem Gerät gespeichert.'}
+ else{pendingNotes.set(key,value);$('#noteStatus').textContent='Nur vorübergehend verfügbar. Text vor dem Schließen sichern.'}
+}
+function adaptTrip(){
+ window.REISE_PRIVAT=trip?{
+  namen:trip.name.split(' & '),
+  adressen:ids.filter(id=>trip.hotels[id]).map(id=>({
+   ort:id,land:country(id),name:trip.hotels[id].name,
+   adresse:(id==='lanha'?'':trip.hotels[id].name+' · ')+trip.hotels[id].address
+  })),
+  briefe:trip.days.map((d,i)=>({
+   ort:d.id,datum:isoAt(i),titel:d.title,text:trip.letters[i],
+   von:trip.letters[i].endsWith(trip.from)?'':'Euer '+trip.from
+  }))
+ }:{};
+ window.dispatchEvent(new Event('reise:privat'));
+}
+function relock(){
+ if(sheet.open)sheet.close();
+ sheet.replaceChildren();accessValue=null;temporary=false;trip=null;adaptTrip();day=0;place='hanoi';view='home';draw();
+}
+function verifyAccess(){
+ if(accessValue&&!temporary&&get('access')!==accessValue)relock();
+}
+window.addEventListener('storage',verifyAccess);
+function historyState(){
+ return {lotus:true,view,place,day,filter,mode,y:window.scrollY,personal:!!trip};
+}
+function remember(replace=false){
+ try{history[replace?'replaceState':'pushState'](historyState(),'')}catch{}
+}
+window.addEventListener('popstate',e=>{
+ if(sheet.open)sheet.close();
+ const p=e.state;
+ if(!p?.lotus||p.personal!==!!trip||!ids.includes(p.place)||!['home','route','discover','diary','more'].includes(p.view)){view='home';day=nowIndex();draw();return}
+ view=p.view;place=p.place;day=clamp(p.day);filter=p.filter;mode=p.mode;draw();window.scrollTo(0,p.y||0);
+});
 function contextId(){return view==='discover'?place:stop()}
 function header(){
  const tabs=[['home',trip?'Heute':'Start','home'],['route',trip?'Reiseplan':'Orte','route'],['discover','Entdecken','compass'],['diary','Tagebuch','book'],['more','Mehr','more']];
@@ -18,7 +59,7 @@ function hero(){
  return `<section class="hero"><img class="cover ${showDay?'smallArt':''}" src="${pic(showDay?stop():'lanha')}" alt=""><div class="copy">
  <div class="eyebrow">${info}</div><h1>${title}</h1><p>${sub}</p>
  <div class="row">${showDay?action('agenda','Tagesplan','calendar','pill light'):action('nav:route',trip?'Reiseplan öffnen':'Orte ansehen','route','pill light')}
- ${trip?action(pre?'greeting':'letter',pre?'Weihnachtspost':`Post von ${esc(trip.from)}`,'mail','pill glass'):window.LOTUS_GIFT?action('unlock','Geschenk öffnen','gift','pill glass'):''}</div></div></section>`;
+ ${trip?action(pre?'greeting':'letters',pre?'Weihnachtspost':`Post von ${esc(trip.from)}`,'mail','pill glass'):window.LOTUS_GIFT?action('unlock','Geschenk öffnen','gift','pill glass'):''}</div></div></section>`;
 }
 function shortcuts(id){
  const list=[['weather:'+id,'cloud','Wetter'],['money:'+country(id),'money','Währung'],['speech:'+country(id),'chat','Sprache'],trip?['hotel:'+id,'taxi','Taxi']:['pack','bag','Packliste'],has('spiele')?['spiele','game','Spiele']:['saved','mark','Gemerkt']];
@@ -30,7 +71,7 @@ function timeline(i){
 }
 function dayActions(i){
  const d=plan()[i];
- return `<div class="row">${action('hotel:'+d.id,i===plan().length-1?'Hotel vor Abflug':d.id==='lanha'?'Schiff & Pier':'Unterkunft','hotel')}${action('explore:'+d.id,'Freie Zeit','compass')}${action('letter:'+i,'Tagespost','mail')}${action('note:'+i,'Notiz','feather')}</div>`;
+ return `<div class="row">${action('hotel:'+d.id,i===plan().length-1?'Hotel vor Abflug':d.id==='lanha'?'Schiff & Pier':'Unterkunft','hotel')}${action('explore:'+d.id,'Freie Zeit','compass')}${action('letters','Reisepost','mail')}${action('note:'+i,'Notiz','feather')}</div>`;
 }
 function dayPanel(i){
  const d=plan()[i];
@@ -47,7 +88,7 @@ function clockPanel(){
 }
 function home(){
  const id=stop(),placeName=locs[id][0];
- return `${hero()}${shortcuts(id)}
+ return `${temporary?'<p class="hint">Der Browser konnte den Zugang nicht speichern. Die Reise ist nur bis zum Schließen verfügbar. Bitte den QR-Code aufbewahren.</p>':''}${hero()}${shortcuts(id)}
  ${trip?`<div class="columns"><section id="agenda">${dayPanel(day)}</section><aside>
  ${clockPanel()}
  <button class="hotelTile" data-do="hotel:${id}"><img src="${pic(id)}" alt=""><span><small>${id==='lanha'?'Schiff & Pier':'Eure Unterkunft'}</small><b>${esc(trip.hotels[id].name)}</b></span>${ic('taxi')}</button>
@@ -116,24 +157,24 @@ function discover(){
  </aside></div>`;
 }
 function diary(){
- const entries=plan().map((d,i)=>({i,txt:get(noteKey(i),''),id:d.id})).filter(x=>x.txt.trim());
- return pageIntro('Für später','Euer Tagebuch','Ein Gericht, das ihr nachkochen wollt? Ein Wort, das ihr euch merken möchtet? Eure Notizen bleiben auf diesem Gerät.')+`<div class="row gapB">${action('note:'+day,'Eintrag schreiben','feather','pill dark')}${action('export','Als Text sichern','download')}${action('saved','Merkliste','mark')}${has('pass')?action('pass:'+stop(),'Reisepass','pass'):''}</div>
+ const entries=plan().map((d,i)=>({i,txt:noteText(noteKey(i)),id:d.id})).filter(x=>x.txt.trim());
+ return pageIntro('Für später','Euer Tagebuch','Ein Gericht, das ihr nachkochen wollt? Ein Wort, das ihr euch merken möchtet? Eure Notizen bleiben auf diesem Gerät.')+`<div class="row gapB">${action('note:'+day,'Eintrag schreiben','feather','pill dark')}${action('export','Als Text sichern','download')}${action('saved','Merkliste','mark')}${has('pass')?action('pass','Reisepass','pass'):''}</div>
  <div class="journal">${entries.map(({i,txt,id})=>`<button class="entry" data-do="note:${i}"><img src="${pic(id)}" alt=""><span><small>${trip?dateFmt(isoAt(i))+' · ':''}${locs[id][0]}</small><span class="preserve">${esc(txt)}</span></span></button>`).join('')||`<div class="empty">${ic('book',45)}<h2>Ein Moment, den ihr mitnehmt</h2><p>Wählt beim Schreiben den passenden Reisetag oder Ort. Hier wächst daraus eure Sammlung.</p></div>`}</div>`;
 }
 const noteKey=i=>trip?'note:'+isoAt(i):'note:'+plan()[i].id;
 function note(i){
- popup('Eintrag schreiben',`<select aria-label="Tag oder Ort" data-select="note">${plan().map((d,j)=>`<option value="${j}" ${i===j?'selected':''}>${trip?dateFmt(isoAt(j))+' · ':''}${locs[d.id][0]}</option>`).join('')}</select><textarea id="note" data-index="${i}" rows="7" placeholder="Das bleibt uns in Erinnerung …" aria-label="Reisenotiz">${esc(get(noteKey(i),''))}</textarea><p class="muted" id="noteStatus">Speichert beim Schreiben auf diesem Gerät.</p>${action('doneNote','Fertig','check','pill dark')}`);
+ popup('Eintrag schreiben',`<select aria-label="Tag oder Ort" data-select="note">${plan().map((d,j)=>`<option value="${j}" ${i===j?'selected':''}>${trip?dateFmt(isoAt(j))+' · ':''}${locs[d.id][0]}</option>`).join('')}</select><textarea id="note" data-index="${i}" rows="7" placeholder="Das bleibt uns in Erinnerung …" aria-label="Reisenotiz">${esc(noteText(noteKey(i)))}</textarea><p class="muted" id="noteStatus">Speichert beim Schreiben auf diesem Gerät.</p>${action('doneNote','Fertig','check','pill dark')}`);
 }
 function exportNotes(){
- const str=plan().map((d,i)=>get(noteKey(i),'').trim()?`${trip?dateFmt(isoAt(i))+' · ':''}${locs[d.id][0]}\n${get(noteKey(i))}`:'').filter(Boolean).join('\n\n');
+ const str=plan().map((d,i)=>noteText(noteKey(i)).trim()?`${trip?dateFmt(isoAt(i))+' · ':''}${locs[d.id][0]}\n${noteText(noteKey(i))}`:'').filter(Boolean).join('\n\n');
  if(!str)return say('Schreibt zuerst eine Notiz.');
  saveText('Lotus-Tagebuch.txt','Indochina\n\n'+str);
 }
 function more(){
  const actions=[['weather:'+stop(),'Wetter','cloud'],['money:'+country(stop()),'Währungsrechner','money'],['speech:'+country(stop()),'Sprachführer','chat'],['pack','Packliste','bag'],['entry','Einreise prüfen','pass'],['saved','Merkliste','mark'],['sos','Notfallhilfe','shield']];
- if(trip)actions.unshift(['hotel:'+stop(),'Hotel & Taxi','taxi'],['flights','Flüge & Transfers','plane'],['letter','Reisepost','mail']);
+ if(trip)actions.unshift(['hotel:'+stop(),'Hotel & Taxi','taxi'],['flights','Flüge & Transfers','plane'],['letters','Reisepost','mail']);
  if(has('spiele'))actions.push(['spiele','Spiele für zwei','game']);
- if(has('pass'))actions.push(['pass:'+stop(),'Reisepass','pass']);
+ if(has('pass'))actions.push(['pass','Reisepass','pass']);
  actions.push(['install','Offline & Installation','download'],['about','Datenschutz & Quellen','info']);
  if(window.LOTUS_GIFT)actions.push(trip?['lock','Reise sperren','lock']:['unlock','Geschenk öffnen','gift']);
  return pageIntro('Reisehelfer','Für unterwegs')+clockPanel()+`<div class="tools">${actions.map(([a,t,i])=>action(a,t,i,'tile')).join('')}</div>`;
@@ -145,7 +186,7 @@ function draw(top=true){
 
 
 function statusText(){
- for(const el of document.querySelectorAll('[data-status]'))el.textContent=offlineOk?'Offline bereit':offlineIssue?'Offline prüfen':'Offline nutzen';
+ for(const el of document.querySelectorAll('[data-status]'))el.textContent=temporary?'Nur vorübergehend':offlineOk?'Offline bereit':offlineIssue?'Offline prüfen':'Offline nutzen';
 }
 async function offline(){
  if(location.protocol==='file:'){offlineOk=true;statusText();return}
@@ -159,7 +200,7 @@ async function offline(){
  }catch{clearTimeout(timeout);offlineIssue=true;statusText()}
 }
 function install(){
- popup('Unterwegs ohne Internet',`<h3 data-status></h3><p>${location.protocol==='file:'?'Ihr nutzt die heruntergeladene Datei. Bewahrt sie auf dem Gerät auf.':offlineOk?'Alle App-Dateien sind in diesem Browser gespeichert. Öffnet die App zur Probe im Flugmodus.':'Öffnet diese Seite einmal mit guter Verbindung und wartet auf „Offline bereit“. Bei Problemen im normalen Browser neu laden und freien Speicher prüfen.'}</p>
+ popup('Unterwegs ohne Internet',`<h3 data-status></h3><p>${temporary?'Die Reise konnte nicht dauerhaft gespeichert werden. Prüft die Speicherfreigabe.':location.protocol==='file:'?'Ihr nutzt die heruntergeladene Datei. Bewahrt sie auf dem Gerät auf.':offlineOk?'Alle App-Dateien sind in diesem Browser gespeichert. Öffnet die App zur Probe im Flugmodus.':'Öffnet diese Seite einmal mit guter Verbindung und wartet auf „Offline bereit“. Bei Problemen im normalen Browser neu laden und freien Speicher prüfen.'}</p>
  <p>Der Ortsführer, die Notfallkarten und ein bereits geöffnetes Geschenk sind dann auch ohne Internet verfügbar. Frisches Wetter, neue Kurse und Kartenlinks brauchen Netz. Telefonate benötigen Telefonempfang.</p>
  ${location.protocol!=='file:'?`<h3>Zum Startbildschirm</h3><p><b>iPhone</b> · In Safari „Teilen“ und „Zum Home-Bildschirm“ wählen. Dann über das neue Symbol öffnen.</p><p><b>Android</b> · In Chrome im Menü „Zum Startbildschirm hinzufügen“ oder „App installieren“ wählen.</p>
  <p>Bei getrennter Speicherung auf dem Startbildschirm den vollständigen Link unter „Geschenk öffnen“ einfügen. Vor der Abreise in dieser Ansicht ebenfalls den Offline-Status prüfen.</p>`:''}
@@ -168,7 +209,7 @@ function install(){
  statusText();
 }
 function about(){
- popup('Datenschutz & Quellen',`<p>Lotus speichert Notizen, Merkliste und Fortschritt lokal. Es gibt keine automatische Synchronisierung zwischen Geräten und keine App-Analyse.</p>
+ popup('Datenschutz & Quellen',`<p>Lotus speichert Notizen, Merkliste, selbst gewählte Fotos und Fortschritt lokal. Sichert Wichtiges zusätzlich außerhalb der App. Es gibt keine automatische Synchronisierung zwischen Geräten und keine App-Analyse.</p>
  <p>Das Öffnen des Geschenklinks entschlüsselt den Reiseplan auf dem Gerät. Der Schlüssel bleibt im lokalen Browserspeicher, bis ihr die Reise sperrt oder die Website-Daten entfernt. Wer die Karte oder den vollständigen Link hat, kann den Plan lesen.</p>
  <p>Beim Aufruf der App erhält der Webhost technisch notwendige Verbindungsdaten. Erst bei Nutzung des Wetterberichts geht der ausgewählte Ort an Open-Meteo. Der Rechner fragt bei ExchangeRate-API die Eurokurse ab. Der eingegebene Betrag bleibt auf dem Gerät.</p>
  <p>GPS wird nur auf Anforderung in der Notfallhilfe verwendet. Karten, Anrufe, der Reiseplan bei Wetu und externe Quellen öffnen die jeweiligen fremden Dienste.</p>
@@ -178,7 +219,7 @@ function about(){
 function component(k,arg){
  const tag='reise-'+k;
  const title=({spiele:'Spiele für zwei',pass:'Reisepass',sprache:'Sprachführer',post:'Reisepost'})[k];
- popup(title,`<${tag} ${k==='sprache'?`land="${arg}"`:`ort="${arg||stop()}"`}></${tag}>`,true);
+ popup(title,`<${tag} ${k==='sprache'?`land="${arg}"`:arg?`nur="${arg}"`:''}></${tag}>${k==='pass'&&arg?action('pass','Alle Stempel','pass','pill dark'):''}${k==='sprache'?'<p class="muted">Aussprache nur angenähert. Die Übersetzungen sind nicht für medizinische Entscheidungen geprüft.</p>':''}`,true);
 }
 function letter(i=day){
  const text= trip.letters[i];
@@ -187,6 +228,7 @@ function letter(i=day){
  <div class="row">${action('letters','Alle Briefe','book')}${action('note:'+i,'Etwas festhalten','feather')}</div>`);
 }
 function letters(){
+ if(has('post'))return popup('Reisepost',`<reise-post heute="${here()}"></reise-post>${action('greeting','Weihnachtsgruß','gift','pill')}`,true);
  popup('Eure Post',`${action('greeting','Weihnachtsgruß','gift','tile single')}`+
  plan().map((d,i)=>action('letterAt:'+i,`<span>${dateFmt(isoAt(i))}</span><strong>${locs[d.id][0]}</strong>`,'mail','dayRow')).join(''));
 }
@@ -207,7 +249,7 @@ async function openTrip(key,manual=false){
   const t=JSON.parse(new TextDecoder().decode(plain));
   if(!t.days.every(d=>ids.includes(d.id)&&Array.isArray(d.events)&&t.hotels[d.id])||!t.days.length||t.days.length!==t.letters.length)throw Error();
   const firstOpen=get('access')!==key;
-  trip=t;keep('access',key);
+  trip=t;adaptTrip();accessValue=key;temporary=!keep('access',key);
   if(sheet.open)sheet.close();
   day=nowIndex();view='home';place=stop();draw();
   if(manual||firstOpen)greeting();
@@ -216,7 +258,8 @@ async function openTrip(key,manual=false){
 function go(cmd){
  const [a,b,x,y]=cmd.split(':');
  const leave=()=>{if(sheet.open)sheet.close()};
- const id=contextId();
+ const push=['nav','day','explore'].includes(a);
+ if(push)remember(true);
  switch(a){
   case 'nav':
    leave();view=b;
@@ -259,19 +302,21 @@ function go(cmd){
   case 'spiele':case 'pass':component(a,b);break;
   case 'install':install();break;
   case 'about':about();break;
-  case 'letter':if(has('post'))component('post');else letter(b===undefined?day:Number(b));break;
+  case 'letter':letter(b===undefined?day:Number(b));break;
   case 'letterAt':letter(Number(b));break;
-  case 'letters':if(has('post'))component('post');else letters();break;
+  case 'letters':letters();break;
   case 'greeting':greeting();break;
   case 'unlock':unlockForm();break;
-  case 'lock':popup('Reise sperren?',`<p>Ihr braucht danach wieder den Geschenklink. Die eigenen Notizen, die Packliste und Spielstände bleiben lokal erhalten.</p>${action('doLock','Jetzt sperren','lock','pill dark')}`);break;
-  case 'doLock':if(keep('access',null)){leave();trip=null;day=0;place='hanoi';view='home';draw()}break;
+  case 'lock':popup('Reise sperren?',`<p>Ihr braucht danach wieder den Geschenklink. Eigene Notizen, Fotos, Packliste und Spielstände bleiben lokal erhalten. Das Sperren löscht nur den Reisezugang.</p>${action('doLock','Jetzt sperren','lock','pill dark')}`);break;
+  case 'doLock':if(keep('access',null)||temporary){relock();remember(true)}break;
  }
+ if(push)remember();
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-do]');if(el)go(el.dataset.do)});
-document.addEventListener('input',e=>{if(e.target.id==='note')$('#noteStatus').textContent=keep(noteKey(Number(e.target.dataset.index)),e.target.value)?'Auf diesem Gerät gespeichert.':'Speichern fehlgeschlagen. Bitte Text kopieren.'});
+document.addEventListener('input',e=>{if(e.target.id==='note')persistNote(e.target)});
 sheet.addEventListener('close',()=>{if(view==='diary'&&!sheet.open)draw(false)});
 function tick(){
+ verifyAccess();
  if(firstDay!==here()&&!sheet.open){
   firstDay=here();day=nowIndex();if(view==='home')draw()
  }
@@ -284,7 +329,7 @@ function boot(){
  const fragment=location.hash.match(/^#gift=([^&]+)/)?.[1];
  if(fragment){try{history.replaceState(null,'',location.pathname+location.search)}catch{ /* embedded browser */ }}
  const key=fragment||get('access');
- if(window.LOTUS_LOCAL){trip=window.LOTUS_LOCAL;day=nowIndex();draw()}
+ if(window.LOTUS_LOCAL){trip=window.LOTUS_LOCAL;adaptTrip();day=nowIndex();draw()}
  else if(window.LOTUS_GIFT&&key)openTrip(key);
  else draw();
  offline();
