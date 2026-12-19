@@ -1,0 +1,92 @@
+'use strict';
+
+// Run node offline.cjs after changing any app files.
+// BEGIN OFFLINE MANIFEST
+const REVISION = '77a9bb98286ec12b85a520ba';
+const FILES = {
+  "DMSans_400Regular.woff": "sha256-OyHgd88ydvKIhiODotpVehqwL8wHJQYX16IdR88Cyso=",
+  "DMSans_700Bold.woff": "sha256-szvP+8UlyKdEeAdAm1fbCsIA/gUUVtNh9h5oyFzCvIc=",
+  "Fraunces_400Regular.woff": "sha256-IEJpUnyDBcFm0BAWkT6ljLKtIJlUcP1mpt813TAKtQw=",
+  "app.js": "sha256-MPFO9Le2///ZFa1ek8Y64LqS/y1Omerl/3nrfKIq6UQ=",
+  "app.webmanifest": "sha256-5C4XTMpQ1tELchSDPhFamDWyiYvFlcUvJWjTnapVq2I=",
+  "bucht.webp": "sha256-qSwVfNeDjGRW8d+QLbFmh/2LxNDWTTxDexIIY22IJQE=",
+  "cantho.webp": "sha256-TKveCGZJlw6k/A3HDXVgYb6n4OyRrWYpqm5FRMmEJBE=",
+  "extras.js": "sha256-/XVXiGx4VgbQnphhPEpuwa/HVa777aW0JtikHWQhrUU=",
+  "gift.js": "sha256-BC5COxx0JpqZbUpbqoSil3fHBoYUFkV+3heLO3/TrWI=",
+  "guide.js": "sha256-Va0mXKj3C+TA99yb36xpy5yg/QzgQXq6SSkUn89xlnI=",
+  "hanoi.webp": "sha256-DjuZRA/Ql9V2rVJKBkPorQXdSysmEiMmoquzgtAjh8c=",
+  "helpers.js": "sha256-3y9pHn184nAghh+/34tG0h+GRYuQmFse5gMZTVWvCas=",
+  "icon-192.png": "sha256-6eLIQewqOVt4sIviok7yrwnr75gcNYFPzwTNKbZ7rT0=",
+  "icon-512.png": "sha256-CkniNkE/mo8RWEWDnEB05QuGPEAMBOH5iOEO1layBx4=",
+  "index.html": "sha256-R80CRxL62+YGPePsfnHY1os7mTaEomipjRiTktL9v/Q=",
+  "live.js": "sha256-ULdWIIVWlJijqxGQWnkkeg5S21hDL7vO+G/uURToFrk=",
+  "lotus.svg": "sha256-8bocJCgdJSf/jHGF0nz+vb0okyXQgNzHYH8brcPSJy8=",
+  "luang.webp": "sha256-wDIP+O4a+r1SJzP0WZcuh9VfL7H6+3qMv0o7rdogCWg=",
+  "muine.webp": "sha256-JiVOOJ57bUh2RVs6c4szQR0HLlsgZseqHDXYACkBbyM=",
+  "phrases.js": "sha256-pOdhTxStMA2t158xv4y4jj+P1TSq9NyGYuX9SoOD8ZU=",
+  "safety.js": "sha256-B9KaIkXtdrz9sS8TWeXBWE1CxQABSmWr67/RhRLi1Ls=",
+  "saigon.webp": "sha256-9utcfrGHdqA9rXgKOmsy5/45T4xG9ELlcrSA0ewrcWI=",
+  "siemreap.webp": "sha256-aeK+rtrSVqA5QuHKPQVfP9litjPsrRVCRPaOutNPcz4=",
+  "style.css": "sha256-X7NPlKmx1uDuygVhxRsksA4/sPe9StEnYy7UcxMZj6M=",
+  "ui.js": "sha256-R8NBH7PQ/VziGg+Ja6iQlpplO6Kzje/vkiVJCJTkUrM="
+};
+// END OFFLINE MANIFEST
+
+const scope = self.registration.scope;
+const prefix = 'reise:static:' + encodeURIComponent(scope) + ':';
+const cacheName = prefix + REVISION;
+const assets = new Map(Object.entries(FILES).map(([path, hash]) => [new URL(path, scope).href, hash]));
+const start = new URL('index.html', scope).href;
+
+async function install() {
+  if (!assets.has(start)) throw new Error('index.html fehlt. Bitte node offline.cjs ausführen.');
+  const cache = await caches.open(cacheName);
+  // One transaction. A missing resource or stale CDN asset aborts this install.
+  // Some static hosts inject markup into HTML. Check its type instead of its bytes.
+  const requests = Array.from(assets, ([url, hash]) => new Request(url, {
+    mode: 'same-origin', cache: 'reload', integrity: url === start ? '' : hash
+  }));
+  await cache.addAll(requests);
+  const page = await cache.match(start, {ignoreVary: true});
+  if (!page?.headers.get('Content-Type')?.toLowerCase().startsWith('text/html')) {
+    throw new Error('Kein HTML-Dokument für die Startseite erhalten.');
+  }
+}
+
+// Let existing windows finish on the previous revision. Never mix versions by
+// forcing a waiting worker to activate while the previous one still has clients.
+self.addEventListener('install', event => event.waitUntil(install()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  const keys = await caches.keys();
+  const old = keys.filter(key => key.startsWith(prefix) && key !== cacheName &&
+    /^[a-f0-9]{24}$/.test(key.slice(prefix.length)));
+  await Promise.all(old.map(key => caches.delete(key)));
+  await self.clients.claim();
+})()));
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || request.headers.has('Range')) return;
+  const url = new URL(request.url);
+  // Exact allowlist only. Never put runtime traffic, query strings or API
+  // responses in Cache Storage. Both entry paths open the same offline page.
+  url.hash = '';
+  url.search = '';
+  const key = url.href === scope ? start : url.href;
+  if (!assets.has(key)) return;
+  event.respondWith(caches.match(key, {cacheName, ignoreVary: true})
+    .catch(() => undefined).then(response => response || fetch(request)));
+});
+
+async function complete() {
+  if (!assets.has(start) || !(await caches.has(cacheName))) return false;
+  const keys = await (await caches.open(cacheName)).keys();
+  const saved = new Set(keys.map(key => key.url));
+  return [...assets.keys()].every(url => saved.has(url));
+}
+
+self.addEventListener('message', event => {
+  if (event.data !== 'REISE_OFFLINE_STATUS' || !event.ports[0]) return;
+  event.waitUntil(complete().catch(() => false).then(ready =>
+    event.ports[0].postMessage({ready, revision: REVISION})));
+});

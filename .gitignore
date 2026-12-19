@@ -1,0 +1,15 @@
+*.private*
+.env*
+*.key
+!*.example
+.DS_Store
+dist/
+node_modules/
+*secret*
+*backup*
+*geschenk*.pdf
+*Geschenk*.pdf
+trip.json
+hotels.json
+briefe.json
+
