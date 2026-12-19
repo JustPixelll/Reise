@@ -159,7 +159,7 @@
   const BASIS = `
     :host{--papier:#fbfaf6;--petrol:#103f40;--rot:#b7472c;--gelb:#e2a93a;--gruen:#6f9a7c;--rosa:#e3a08c;--kohle:#241f1b;--leise:#6b625a;--linie:#ded8cb;
       display:block;color:var(--kohle);background:var(--papier);--titel:Fraunces,Georgia,"Times New Roman",serif;--lauf:DM,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font:400 17px/1.5 var(--lauf);letter-spacing:normal;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-    :host([hidden]){display:none}
+    :host{scroll-margin-top:84px}:host([hidden]){display:none}
     *,*::before,*::after{box-sizing:border-box}
     h2,h3,h4,p,ul,ol,figure{margin:0;padding:0}
     ul,ol{list-style:none}
@@ -215,7 +215,7 @@
     beiKlick(q, fn) { this.$$(q).forEach(el => el.addEventListener('click', e => fn(el, e))); }
     nachOben() {
       const y = this.getBoundingClientRect().top;
-      if (y < 0) this.scrollIntoView({ block: 'start' });
+      if (y < 80) this.scrollIntoView({ block: 'start' });
     }
     dialog(html, klasse) {
       const d = document.createElement('dialog');
@@ -834,7 +834,7 @@
       .platz{display:block;position:relative;width:158px;height:158px;color:#b9ae9a}
       .platz>svg{width:100%;height:100%;transform:rotate(var(--dreh))}
       .platz.da{color:var(--tinte);mix-blend-mode:multiply}
-      .platz.frisch>svg{animation:stempeln .46s cubic-bezier(.2,.9,.3,1.15)}
+      .platz.frisch>svg{animation:stempeln .46s .4s cubic-bezier(.2,.9,.3,1.15) both}
       @keyframes stempeln{0%{transform:rotate(calc(var(--dreh) - 9deg)) scale(2.1);opacity:0}55%{opacity:1}70%{transform:rotate(var(--dreh)) scale(.95)}}
       .siegel{position:absolute;right:-4px;bottom:-2px;width:50px;height:50px;border-radius:50%;background:var(--gelb);color:var(--kohle);padding:8px;transform:rotate(10deg)}
       .siegel svg{width:100%;height:100%;display:block}
@@ -923,7 +923,7 @@
       this.stand = st;
       this.zeige(frisch);
       if (frisch) {
-        this.$('[data-ort="' + frisch + '"]').scrollIntoView({ block: 'nearest', behavior: ruhig() ? 'auto' : 'smooth' });
+        this.$('[data-ort="' + frisch + '"] .platz').scrollIntoView({ block: 'center', behavior: ruhig() ? 'auto' : 'smooth' });
         this.melde('Gestempelt: ' + ort.name);
         if (navigator.vibrate) navigator.vibrate(40);
         this.dispatchEvent(new CustomEvent('reise:stempel', { bubbles: true, composed: true, detail: { ort: ort.id } }));

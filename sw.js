@@ -2,7 +2,7 @@
 
 // Run node offline.cjs after changing any app files.
 // BEGIN OFFLINE MANIFEST
-const REVISION = 'a8feaff3285b021bc00dc927';
+const REVISION = '6272581218c29ddb0bdfd700';
 const FILES = {
   "DMSans_400Regular.woff": "sha256-OyHgd88ydvKIhiODotpVehqwL8wHJQYX16IdR88Cyso=",
   "DMSans_700Bold.woff": "sha256-szvP+8UlyKdEeAdAm1fbCsIA/gUUVtNh9h5oyFzCvIc=",
@@ -11,7 +11,7 @@ const FILES = {
   "app.webmanifest": "sha256-5C4XTMpQ1tELchSDPhFamDWyiYvFlcUvJWjTnapVq2I=",
   "bucht.webp": "sha256-qSwVfNeDjGRW8d+QLbFmh/2LxNDWTTxDexIIY22IJQE=",
   "cantho.webp": "sha256-TKveCGZJlw6k/A3HDXVgYb6n4OyRrWYpqm5FRMmEJBE=",
-  "claude/module.js": "sha256-XmzgWjTnigt4OZHrVEdtR/buScKouETPgsttcX/P6Vw=",
+  "claude/module.js": "sha256-qpIyK2AXKvysVW5Q6YsHUDD6KeiYGSVdcetqmsLS96k=",
   "extras.js": "sha256-S9BpAnVEAFWR5P+k+TgPvGggCxkF04do8s76S6Hoadk=",
   "gift.js": "sha256-BC5COxx0JpqZbUpbqoSil3fHBoYUFkV+3heLO3/TrWI=",
   "guide.js": "sha256-Va0mXKj3C+TA99yb36xpy5yg/QzgQXq6SSkUn89xlnI=",
