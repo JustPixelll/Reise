@@ -64,6 +64,53 @@ function phone(storage={}){
  const back=()=>{assert.equal(w.lotusBack(),true);check();};
  return {dom,w,d,q,tap,back};
 }
+const path=require('node:path');
+function illustratedGuide({w,d,q,tap,back}){
+ const seen=new Set(),art=new Set(),saved=['hanoi-x1','luang-a4'];
+ w.localStorage.setItem('lotus:saved',JSON.stringify(saved));
+ for(const id of Object.keys(w.REISE_EXTRAS)){
+  tap('nav:discover');
+  w.go('explore:'+id);check();
+  assert.equal(d.querySelectorAll('.taste .atOpen').length,6);
+  assert.equal(d.querySelectorAll('.facts .atOpen').length,5);
+  for(const el of d.querySelectorAll('.atHome .atOpen, .atHome .atEntry')){
+   const key=el.dataset.do.split(':')[1];
+   assert(!seen.has(key),key);
+   seen.add(key);
+   const img=el.querySelector('img'),src=img.getAttribute('src');
+   assert.match(src,/^atlas-[a-z0-9]+\.webp$/);
+   art.add(src);
+   el.click();check();
+   assert.equal(q('#sheet h3').textContent,el.querySelector('strong').textContent);
+   assert.equal(q('#sheet .atFrame img').getAttribute('src'),src);
+   assert(q('#sheet .atStory p').textContent.length);
+   if(el.closest('.taste')){
+    assert(q('#sheet .atTip')&&q('#sheet .atLinks a[href^="https://"]'));
+    tap('zoomArt');assert(q('#sheet .atFull'));tap('zoomArt');
+   }
+   back();assert(!q('#sheet[open]'));
+  }
+  w.REISE_EXTRAS[id].forEach((v,i)=>{if(v.kind!=='Foto-Aufgabe')assert(seen.has(id+'-x'+i))});
+  w.GUIDE[id].ideas.forEach((v,i)=>assert(seen.has(id+'-a'+i)));
+ }
+ for(const src of art){
+  const file=path.join(process.argv[2]||'.',src);
+  assert.equal(fs.readFileSync(file).toString('ascii',8,12),'WEBP');
+ }
+ assert.equal(seen.size,153);
+ tap('saved');assert.equal(d.querySelectorAll('#sheet .atEntry').length,2);
+ tap('card:hanoi-x1:saved');assert(q('#sheet .atRemember.saved'));
+ click(q('#sheet'),'.atTurn:last-child');assert(q('#sheet .atRemember.saved'));
+ assert(q('#sheet h3').textContent===w.GUIDE.luang.ideas[4].title);
+ back();back();
+ tap('deck:luang:taste');click(q('#sheet'),'.atOpen');
+ const save=()=>click(q('#sheet'),'.atRemember');
+ save();assert.equal(JSON.parse(w.localStorage.getItem('lotus:saved')).length,3);
+ save();assert.deepEqual(JSON.parse(w.localStorage.getItem('lotus:saved')),saved);
+ back();assert(q('#sheet .atDeck'));back();
+ tap('filter:30');assert.equal(d.querySelectorAll('#atTime .atEntry').length,2);
+ console.log('PASS Entdecken,',seen.size,'cards, art files, time filter, zoom, existing and new bookmarks, Android back.');
+}
 async function quizTest(app){
  const {w,d,q,tap,back}=app;
  await w.REISE_MODULE.quizLaden();check();
@@ -217,7 +264,7 @@ async function facts(app){
      assert(reopened.q('reise-spiele'));
    }finally{reopened.w.close();}
    app.back();
-   await quizTest(app);await languages(app);await facts(app);
+   await quizTest(app);await languages(app);await facts(app);illustratedGuide(app);
    assert.equal(network.length,0);check();console.log('PASS cold launch, no network requests.');
  }finally{app.w.close();}
 })().catch(err=>{console.error(err.stack);process.exitCode=1;});

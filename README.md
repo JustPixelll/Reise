@@ -10,7 +10,7 @@ Ein privater Geschenklink öffnet den Reiseplan auf dem Gerät. Manche Mobilbrow
 
 ## Funktionen
 
-- Sieben Ortsführer mit Illustrationen, Zeitfiltern, Merkliste und Quellen. Angegebene Dauer ohne Anfahrt.
+- Sieben Ortsführer mit 153 bebilderten Karten. Dazu gehören 42 kulinarische Porträts, 35 Fragen zum Ort und 35 Ausflugstipps mit Zeitfiltern. Das offene Bild lässt sich vergrößern. Über die Pfeile oder durch Wischen auf dem Bild wechselt ihr die Karte. Dauer jeweils ohne Anfahrt.
 - Wetter, Sonnenzeiten und Regenwahrscheinlichkeit für den gewählten Ort, die aktuelle Temperatur auch im Titelbild der Startseite.
 - Zahlhilfe für Đồng, Dollar, Riel und Kip: Preis eintippen, Eurobetrag, passende Scheine und Wechselgeld sehen, dazu Richtwerte für Trinkgeld. Rechnet ohne Netz mit einem mitgelieferten Referenzkurs oder einem eigenen Kurs.
 - Treffpunkt merken und mit Richtung, Entfernung und Uhrzeit zurückfinden. GPS erst nach dem Antippen, der Platz bleibt auf dem Gerät.

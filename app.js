@@ -135,43 +135,12 @@ function dates(){
  popup('Reisetag wählen',plan().map((d,i)=>`<button data-do="day:${i}" class="dayRow ${i===day?'current':''}"><span>${dateFmt(isoAt(i))}</span><strong>${esc(d.title)}</strong></button>`).join(''));
 }
 const savedItems=()=>get('saved',[]);
-function ideaCard(id,i,extra=false){
- const v=(extra?window.REISE_EXTRAS[id]:GUIDE[id].ideas)[i];
- const key=id+'-'+(extra?'x':'a')+i;
- const saved=savedItems().includes(key);
- return `<article class="idea"><div class="row between">
- <small>${extra?esc(v.kind):`${v.min} Min. · ${esc(v.mode)}`}</small>
- ${action('save:'+key,'','mark','circle saveBtn'+(saved?' saved':''),`aria-label="Merken · ${esc(v.title)}" aria-pressed="${saved}"`)}</div>
- <h3>${esc(v.title)}</h3><p>${esc(v.body)}</p>${v.query?map(v.query,'In Maps öffnen'):v.source?link(v.source,'Quelle','','textBtn'):''}</article>`;
-}
 function savedList(){
- const cards=savedItems().map(key=>{
-  const [id,code]=key.split('-');const extra=code.startsWith('x'),i=Number(code.slice(1));
-  return (extra?window.REISE_EXTRAS?.[id]:GUIDE[id]?.ideas)?.[i]?`<div><h3>${locs[id][0]}</h3>${ideaCard(id,i,extra)}</div>`:'';
- }).join('');
+ const cards=savedItems().map(key=>LotusAtlas.card(key)).filter(Boolean)
+  .map(v=>LotusAtlas.listRow(v,'saved')).join('');
  popup('Merkliste',(cards||'<p>Tippt bei einem Tipp auf das Lesezeichen. So findet ihr ihn auch ohne Netz wieder.</p>')+(has('mitbringsel')?action('mitbringsel:liste','Eure Mitbringsel-Liste','gift','tile single'):''));
 }
-function discover(){
- const id=place,guide=GUIDE[id],c=country(id);
- const modes=[...new Set(guide.ideas.map(v=>v.mode))];
- const chip=(a,t,on)=>action(a,t,'','chip'+(on?' selected':''),`aria-pressed="${on}"`);
- const ideas=guide.ideas.map((v,i)=>(filter==='all'||v.min<=Number(filter))&&(mode==='alle'||mode===v.mode)?ideaCard(id,i):'').join('');
- const extras=window.REISE_EXTRAS?.[id]||[];
- const choices=[...new Set(extras.map(v=>v.kind))].filter(k=>k!=='Foto-Aufgabe'||!has('fotopass'));
- return `<div class="row between topGap">${placeSelect(id,'place')}${action('saved','Merkliste','mark')}</div>
- <section class="hero short"><img class="cover" src="${pic(id)}" alt=""><div class="copy"><div class="eyebrow">${countries[c]} · ${locs[id][4]}</div><h1>${locs[id][0]}</h1><p>${esc(guide.intro)}</p></div></section>
- <div class="row gapB topRow">${action('weather:'+id,'Wetter','cloud')}${has('fotopass')?action('pass:'+id,'Foto-Aufgaben','camera'):''}</div>
- ${has('mitbringsel')?`<reise-mitbringsel-karte class="gapB" ort="${id}" data-do="mitbringsel:${id}"></reise-mitbringsel-karte>`:''}
- <div class="columns"><section><h2>Zeit für euch</h2>
- <div class="chips">${['30','60','90'].map(t=>chip('filter:'+(filter===t?'all':t),'Bis '+t+' Min.',filter===t)).join('')}${modes.map(t=>chip('mode:'+(mode===t?'alle':t),t,mode===t)).join('')}</div>
- <p class="muted">Dauer vor Ort, ohne Anfahrt. Öffnungszeiten und freie Plätze vorher prüfen.</p>
- ${ideas||`<p>Für diese Kombination gibt es hier keine Idee.</p>${action('reset','Alle Ideen zeigen')}`}
- ${sources(guide.sources)}</section>
- <aside>${factPanel(id)}
- <section class="mini"><h2>Gut zu Gast</h2>${WORDS[c].etiquette.map(s=>`<p>${esc(s)}</p>`).join('')}${sources(WORDS[c].sources)}</section>
- ${choices.map(k=>`<details class="extra"><summary>${esc(k)}</summary>${extras.map((v,i)=>v.kind===k?ideaCard(id,i,true):'').join('')}</details>`).join('')}
- </aside></div>`;
-}
+function discover(){return LotusAtlas.page(place)}
 let passOrt='';
 function diary(){
  if(has('fotopass'))return `<div class="topGap"><reise-fotopass${passOrt?` ort="${passOrt}"`:''}></reise-fotopass></div>`;
@@ -317,10 +286,14 @@ function go(cmd){
   case 'agenda':$('#agenda').scrollIntoView({block:'start'});break;
   case 'datePick':dates();break;
   case 'close':leave();break;
-  case 'explore':leave();view='discover';place=b;filter=x||'all';mode='alle';draw();if(x)$('#main .columns').scrollIntoView();break;
-  case 'filter':filter=b;draw(false);break;
-  case 'mode':mode=b;draw(false);break;
-  case 'reset':filter='all';mode='alle';draw(false);break;
+  case 'explore':leave();view='discover';place=b;filter=x||'all';mode='alle';draw();if(x)$('#atTime').scrollIntoView();break;
+  case 'toTime':$('#atTime').scrollIntoView();break;
+  case 'card':LotusAtlas.open(b,x);break;
+  case 'deck':LotusAtlas.deck(b,x);break;
+  case 'zoomArt':LotusAtlas.zoom();break;
+  case 'filter':filter=b;LotusAtlas.refreshTime();break;
+  case 'mode':mode=b;LotusAtlas.refreshTime();break;
+  case 'reset':filter='all';mode='alle';LotusAtlas.refreshTime();break;
   case 'fact':{
    const f=GUIDE[b].facts,n=parseInt($('#factNum').textContent,10)%f.length;
    $('#factNum').textContent=(n+1)+' / '+f.length;$('#funfact').textContent=f[n];break;
@@ -329,8 +302,9 @@ function go(cmd){
   case 'save':{
    const list=savedItems(),was=list.includes(b);
    if(!keep('saved',was?list.filter(k=>k!==b):[...list,b]))break;
-   document.querySelectorAll(`[data-do="save:${b}"]`).forEach(el=>{el.classList.toggle('saved',!was);el.setAttribute('aria-pressed',String(!was))});
-   if(sheet.open)savedList();else say(was?'Von der Merkliste entfernt.':'Für später gemerkt.');break;
+   document.querySelectorAll(`[data-do="save:${b}"]`).forEach(el=>{el.classList.toggle('saved',!was);el.setAttribute('aria-pressed',String(!was));
+    const label=el.querySelector('span');if(label)label.textContent=was?'Merken':'Gemerkt';});
+   if(sheet.open){if(!sheet.matches('.atReader,.atSheet'))savedList()}else say(was?'Von der Merkliste entfernt.':'Für später gemerkt.');break;
   }
   case 'weather':case 'refresh':weather(b,a==='refresh');break;
   case 'money':component('geld',b);break;
@@ -389,6 +363,7 @@ if(inAndroid) {
   suche(document);
   const oben=offen.pop();
   if(!oben)return false;
+  if(oben===sheet&&sheet.matches('.atReader')&&LotusAtlas.backFromCard())return true;
   if(!oben.dataset.fest)oben.close();
   return true;
  };
