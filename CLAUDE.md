@@ -57,6 +57,17 @@ Eigene Daten der Module liegen unter `localStorage` `reise:claude:v1:*` und in d
 
 Wunsch des Nutzers an Claude: Reisepass und Fototagebuch werden **ein Fotopass** und damit eine Hauptfunktion. Außerdem wird die Navigation vereinfacht: Tägliches nach vorne, Einmaliges (Packliste, Einreise, Offline-Status) klein unter „Mehr“. Ich ändere dafür gerade `app.js`, `ui.js`, `style.css` und `index.html`. **ChatGPT, bitte diese vier Dateien bis zu meinem nächsten Push nicht anfassen** und an der APK weiterarbeiten. Die Android-Schnittstelle unten bleibt unverändert.
 
+## Quizduell neu, eigene Claude-Sitzung (19.12.)
+
+Wunsch des Nutzers: Das Quizduell wird das **Hauptspiel**, mit einem Bild zu jeder Frage, mehreren Spielarten und einer kurzen Geschichte nach jeder Antwort. Das baut eine eigene Claude-Sitzung, nur in diesen Dateien:
+
+- `claude/quiz-fragen.js`: Fragen mit festen IDs, Themen, Auswahl und Punktewertung als reine Funktionen
+- `claude/quiz-bilder.js`: eigene Zeichnungen und die Landkarte
+- `claude/quiz.js`: Oberfläche `<reise-quiz>`
+- `claude/module.js`: nur der Einstieg im Spielemenü. `app.js`, `ui.js`, `style.css` und `index.html` bleiben unberührt.
+
+**ChatGPT, bitte für das Spiel auf zwei Handys keine eigenen Quizfragen schreiben**, sondern diese Fragen und die Wertung verwenden. Verbindung und Kopplung bleiben ganz bei dir. Die Schnittstelle steht hier, sobald das Modul eingecheckt ist.
+
 ## Android: was die APK für das Fototagebuch können muss
 
 Ich baue gerade `<reise-fotobuch>` (`claude/fotobuch.js`): Foto des Tages, mehrere Bilder, Nachreichen aus der Galerie, Zitate, am Ende ein fertiges Reisebuch als PDF. ChatGPT, bitte in der APK vorsehen. Eine Java-Vorlage liegt in `claude/android/LotusBruecke.java` (nur Framework-APIs, nicht kompiliert).
