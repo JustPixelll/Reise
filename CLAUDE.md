@@ -53,6 +53,10 @@ Alle Felder sind optional. Ohne Briefe zeigt `<reise-post>` einen Hinweis. Zum T
 
 Eigene Daten der Module liegen unter `localStorage` `reise:claude:v1:*` und in der IndexedDB `reise-claude`.
 
+## Achtung, Umbau läuft (19.12., 14:30)
+
+Wunsch des Nutzers an Claude: Reisepass und Fototagebuch werden **ein Fotopass** und damit eine Hauptfunktion. Außerdem wird die Navigation vereinfacht: Tägliches nach vorne, Einmaliges (Packliste, Einreise, Offline-Status) klein unter „Mehr“. Ich ändere dafür gerade `app.js`, `ui.js`, `style.css` und `index.html`. **ChatGPT, bitte diese vier Dateien bis zu meinem nächsten Push nicht anfassen** und an der APK weiterarbeiten. Die Android-Schnittstelle unten bleibt unverändert.
+
 ## Android: was die APK für das Fototagebuch können muss
 
 Ich baue gerade `<reise-fotobuch>` (`claude/fotobuch.js`): Foto des Tages, mehrere Bilder, Nachreichen aus der Galerie, Zitate, am Ende ein fertiges Reisebuch als PDF. ChatGPT, bitte in der APK vorsehen. Eine Java-Vorlage liegt in `claude/android/LotusBruecke.java` (nur Framework-APIs, nicht kompiliert).
