@@ -2,20 +2,23 @@
 
 // Run node offline.cjs after changing any app files.
 // BEGIN OFFLINE MANIFEST
-const REVISION = 'e47542d0701a07ab8207acb2';
+const REVISION = '2bd9d1d0f232ff8cfc41eebb';
 const FILES = {
   "DMSans_400Regular.woff": "sha256-OyHgd88ydvKIhiODotpVehqwL8wHJQYX16IdR88Cyso=",
   "DMSans_700Bold.woff": "sha256-szvP+8UlyKdEeAdAm1fbCsIA/gUUVtNh9h5oyFzCvIc=",
   "Fraunces_400Regular.woff": "sha256-IEJpUnyDBcFm0BAWkT6ljLKtIJlUcP1mpt813TAKtQw=",
-  "app.js": "sha256-DNwCsZK6Uo8bSdJQMSHWeqRn2iXS8lUh3zoq01Y9b0s=",
+  "app.js": "sha256-w8ZEul2RSekycHwunxaxLcKFQAavQUiR4Uini30txLA=",
   "app.webmanifest": "sha256-5C4XTMpQ1tELchSDPhFamDWyiYvFlcUvJWjTnapVq2I=",
   "bucht.webp": "sha256-qSwVfNeDjGRW8d+QLbFmh/2LxNDWTTxDexIIY22IJQE=",
   "cantho.webp": "sha256-TKveCGZJlw6k/A3HDXVgYb6n4OyRrWYpqm5FRMmEJBE=",
   "claude/fotobuch.js": "sha256-t1bw+pph+CZGk4IA2iincH/ARJiodkIj4718/h2QDOc=",
-  "claude/module.js": "sha256-hvVYiFs3ZoQfwzY892WlWREtN90hl2PQp0a8V/OCfP0=",
+  "claude/funfacts-texte.js": "sha256-MZ4xalXa1gk11Ad0dkFCFdJQO+ThhGa2KCLCdlU8N2o=",
+  "claude/funfacts.js": "sha256-B7lO3wb08iFzEnt+SssyjlQ1Wt6YP2ArCoTqlCSY74E=",
+  "claude/module.js": "sha256-u1rzEv4lMPvalvQj2uBKtqZ3cNm/75YcpM2tekzluwM=",
   "claude/quiz-bilder.js": "sha256-3WhxuVtmdPuDtNCY29AazfjseiGKOy46AtLt1rVe7cs=",
   "claude/quiz-fragen.js": "sha256-MijVjmAdSx5tZZyAZ83huMLDMv5pHw1rDA3GTvWNH/E=",
   "claude/quiz.js": "sha256-r5EBEno7fZWVvw8r2Muap3TfHY7lYmvGgrZHp4BgQr4=",
+  "claude/sprachkurs.js": "sha256-9nHy9nR+p3eglbqgTFGC7OR9GBfHLBtPoKWGNff7CHE=",
   "extras.js": "sha256-6WZyWcDrErhBBlsJjRk51xsUSH6V+JLNAAk7xWggCF8=",
   "gift.js": "sha256-BC5COxx0JpqZbUpbqoSil3fHBoYUFkV+3heLO3/TrWI=",
   "guide.js": "sha256-T/+kQX+mptt+Yj5M9z9K0j3c//OWEVTVEnDJux7gNqo=",
@@ -23,7 +26,7 @@ const FILES = {
   "helpers.js": "sha256-MpEGLbYRNjt9Lo0OOb/VpX0fH2kIr9Gp/LVi5ocVLDM=",
   "icon-192.png": "sha256-6eLIQewqOVt4sIviok7yrwnr75gcNYFPzwTNKbZ7rT0=",
   "icon-512.png": "sha256-CkniNkE/mo8RWEWDnEB05QuGPEAMBOH5iOEO1layBx4=",
-  "index.html": "sha256-OTViqJM9f7rX5avEJFuajw13hwoMgd4C49OAAp4lfjo=",
+  "index.html": "sha256-CHl4uGxiIAI4f0e+7z/qHR6fk9rBk4zT3WEPR9yu/8c=",
   "live.js": "sha256-ULdWIIVWlJijqxGQWnkkeg5S21hDL7vO+G/uURToFrk=",
   "lotus.svg": "sha256-8bocJCgdJSf/jHGF0nz+vb0okyXQgNzHYH8brcPSJy8=",
   "luang.webp": "sha256-wDIP+O4a+r1SJzP0WZcuh9VfL7H6+3qMv0o7rdogCWg=",

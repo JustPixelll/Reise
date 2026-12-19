@@ -47,6 +47,8 @@
    '<p>Öffnet auf beiden Handys „Zu zweit“. Wählt jeweils euren eigenen Namen und vergleicht danach die Zahlen.</p>'+
    '<div class="chooseDuo">'+n.map((name,i)=>button('join'+i,avatar(s.names[i],i)+'<strong>'+name+'</strong>'+'<svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 4L13 10L7 16" fill="none" stroke="currentColor" stroke-width="2"/></svg>','profile')).join('')+'</div>'+
    warning+(off?'<p class="duoWarn">Für die erste Verbindung braucht ihr auf beiden Handys Internet.</p>':'')+
+   button('check',ic('check',18)+' Verbindung testen','quiet')+
+   (note?'<div role="status" class="duoSummary">'+esc(note)+'</div>':'<p class="duoFine">Der Test funktioniert mit einem Handy und belegt keinen Platz.</p>')+
    '<p class="duoFine">Sobald beide bestätigen, teilt ihr die bisherigen und neuen Bilder, Bildtexte und Zitate aus dem Fotopass und eure gemeinsamen Spiele. Die Übertragung kann mobile Daten verbrauchen. Andere Bilder auf dem Handy, private Notizen und Standort bleiben außen vor.</p>';
   if (!s.paired) {
    const code = s.code ? s.code.slice(0,3)+' '+s.code.slice(3) : '';
@@ -128,7 +130,12 @@
   if(cmd==='ask'||cmd==='cancel'){disconnect=cmd==='ask';refresh();return;}
   lastError='';note='';busy=true;refresh();
   try{
-   if(cmd==='join0'||cmd==='join1') await link.join(Number(cmd.at(-1)));
+   if(cmd==='check'){
+    note='Verbindung wird geprüft …';refresh();
+    await link.check();
+    note='Test bestanden. Der Dienst ist erreichbar. Speichern und Verschlüsseln funktionieren auf diesem Handy. Es wurde kein Handy gekoppelt.';
+   }
+   if(cmd==='join0'||cmd==='join1') await link.join(Number(cmd.slice(-1)));
    if(cmd==='confirm')await link.confirm();
    if(cmd==='unlink'){await link.leave();disconnect=false;invitation=''}
    if(cmd==='sync'){
@@ -136,7 +143,7 @@
     await album()?.sync?.();
     if(!album()?.status?.().error) note='Abgleich abgeschlossen.';
    }
-  }catch(e){lastError=e.code||'offline';if(!link.state().room)disconnect=false}
+  }catch(e){note='';lastError=e.code||'offline';if(!link.state().room)disconnect=false}
   finally{busy=false;redraw();queue(1000)}
  }
  let scheduled;

@@ -191,6 +191,8 @@
     .score small{display:block;font-weight:400;font-size:14px;margin-top:3px}
     .bar{display:flex;gap:4px;margin:12px 0}.bar span{height:5px;border-radius:5px;flex:1;background:#dfe3dd}
     .bar .past{background:#25685e}.bar .now{background:var(--red)}
+    .quizPicture{display:block;width:min(100%,328px);max-height:27vh;margin:12px auto;border-radius:14px;overflow:hidden;aspect-ratio:320/200;background:#f8eeda}
+    .quizPicture .szene,.quizPicture>svg,.quizPicture>img{display:block;width:100%;height:100%;object-fit:cover}
     .question{font-size:clamp(21px,5vw,25px);line-height:1.2;margin-bottom:15px}
     .answers{display:grid;gap:8px}
     .answer{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;font-size:17px;
@@ -241,6 +243,8 @@
   };
   function quiz(g, me, them) {
     const q=rules().FRAGEN[g.questions[g.round]];
+    const prompt=q[5] && window.REISE_QUIZ?.frage(q[5]);
+    const art=prompt && window.REISE_QUIZ_BILDER?.html(prompt.b);
     const solved=g.chosen.every(Boolean);
     const mine=g.chosen[me], theirs=g.chosen[1-me];
     const hint = mine ? (theirs ? 'Beide Antworten sind da.' : 'Deine Antwort ist gespeichert. '+them+' ist noch dran.')
@@ -248,6 +252,7 @@
     let html='<div class="caption">Frage '+(g.round+1)+' von 10</div>'+
       '<div class="bar" aria-hidden="true">'+g.questions.map((_,i)=>'<span class="'+
         (i===g.round?'now':i<g.round?'past':'')+'"></span>').join('')+'</div>'+
+      (art?'<div class="quizPicture" aria-hidden="true">'+art+'</div>':'')+
       '<h3 class="question">'+esc(q[0])+'</h3><div class="answers">';
     html+=g.order.map((value,i)=>{
       const labels=[];

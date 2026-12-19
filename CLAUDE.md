@@ -20,7 +20,9 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 | `<reise-fotopass>` | Hauptansicht des Fotopasses: Stempelsammlung, Aufgaben von heute, alle Orte mit Fotos, Zitaten und Notizen. Attribut `ort="hanoi"` klappt einen Ort auf und springt hin |
 | `<reise-foto-heute>` | Aufgaben von heute als Kacheln für die Startseite, vor der Reise ein Ausblick, danach das fertige Buch |
 | `<reise-buch>` | Reisebuch zum Blättern, Ausgabe als PDF. Öffnen mit `REISE_FOTOBUCH.zeigeBuch()` |
-| `<reise-sprache>` | Liest `window.WORDS` aus deiner `phrases.js` und ergänzt Zahlen, Nettes und Allergie. Großanzeige zum Herzeigen. Attribut `land="vn"`, `kh` oder `la` |
+| `<reise-funfacts>` | Kachel, die die Fun Facts als Vollbild zum Durchwischen öffnet. Attribut `land="la"` beschränkt auf ein Land |
+| `<reise-sprache>` | Sprachführer mit zwei Ansichten: „Nachschlagen“ (alle Sätze mit Suche, Zahlen, Großanzeige) und „Lernen“ (`<reise-kurs>`). Attribut `land="vn"`, `kh` oder `la`, dazu `ansicht="kurs"` für den direkten Einstieg in den Kurs |
+| `<reise-kurs>` | Kleiner Sprachkurs für den Flug aus `claude/sprachkurs.js`, sieben Lektionen je Land, Auffrischen und „Zu zweit üben“. Attribut `land` |
 | `<reise-post>` | Ein Brief pro Reisetag. Inhalt kommt nur aus dem privaten Import, nie aus dem Repo |
 
 Währung, Packliste, SOS und Wetter liegen bei ChatGPT.
@@ -93,6 +95,21 @@ addEventListener('reise:fotobuch', ev => ev.detail.quelle);   // 'lokal' → hoc
 - Nachgereichte Fotos sortieren sich nach EXIF-Datum, sonst nach Dateiname oder Dateidatum ein.
 - Das Reisebuch wird in `plane()` geplant und in `zeichne()` gezeichnet. `test.cjs` prüft, dass jedes Foto, jedes Zitat und jede Notiz darin vorkommt.
 
+## Fun Facts zum Durchwischen
+
+Wunsch des Nutzers: Im Flieger oder neben einem Film durch Wissenswertes über die drei Länder wischen, ohne vorher einen Ort zu wählen, mit passender Musik. Eigene Dateien, sonst nur vier kleine Stellen in der App:
+
+- `claude/funfacts-texte.js`: neue Texte zu Ländern und Orten, Format steht oben in der Datei. **Neue Fakten bitte hier ergänzen.** Wer dazu ein Bild der Quizfragen möchte, setzt `motiv`.
+- `claude/funfacts.js`: Vollbild, Kachel und Musik. Die `facts` aus `guide.js` sowie Geschichte und Kulinarik aus `extras.js` kommen automatisch dazu und stehen nur dort.
+- `claude/funfacts.test.cjs` läuft über `test.cjs` mit.
+- Eingebunden in `index.html` (zwei Skripte) und `app.js` (Startseite, „Gut zu wissen“, „Mehr“).
+
+**Öffnen:** jeder Knopf mit `data-do="funfacts"`, auch `funfacts:la` (Land) oder `funfacts:hanoi` (Ort), oder `window.lotusFunfacts({ land, ort, zuerst: id })`. Das Vollbild kümmert sich selbst um Verlauf, Zurück-Taste und `lotusBack`.
+
+**Musik:** wird live erzeugt, es gibt keine Audiodateien und damit nichts an CSP, Build oder Lizenzen zu ändern. Ein gemeinsamer Grundton läuft durch, nur das Instrument wechselt mit dem Land. Das passiert nie beim Wischen, sondern erst nach vier Sekunden auf einer Karte, frühestens nach 24 Sekunden und immer zwischen zwei Phrasen. Die Karten sind dafür in Blöcken je Land sortiert. Beim ersten Öffnen wird gefragt, danach gilt die letzte Wahl.
+
+**Gespeichert** wird nur lokal unter `reise:claude:v1:funfacts`: gesehen, gemerkt, Musik an oder aus. Nichts davon braucht einen Abgleich.
+
 ## Aufbau der App, Wunsch des Nutzers
 
 Vorne steht, was jeden Tag gebraucht wird oder besonders Freude macht. Einmaliges steht leise unter „Mehr“. Bitte keine Packliste, keinen Offline-Status und keine Einreisehinweise auf Startseite, Reiseplan oder Kopfzeile zurückholen.
@@ -106,7 +123,7 @@ Das Hauptspiel der App: 178 Fragen in sieben Themen, zu jeder ein Bild und nach 
 | Datei | Inhalt | Laden |
 | --- | --- | --- |
 | `claude/quiz-fragen.js` | Fragen, Auswahl und Wertung, reine Funktionen ohne DOM (`REISE_QUIZ`) | in `index.html` **vor** `claude/module.js` |
-| `claude/quiz-bilder.js` | 131 eigene Zeichnungen, Landkarte aus Natural Earth, Tonkurven (`REISE_QUIZ_BILDER`) | bei Bedarf über `REISE_MODULE.quizLaden()` |
+| `claude/quiz-bilder.js` | 131 eigene Zeichnungen, Landkarte aus Natural Earth, Tonkurven (`REISE_QUIZ_BILDER`) | direkt in index.html, alternativ über `REISE_MODULE.quizLaden()` |
 | `claude/quiz.js` | Oberfläche `<reise-quiz>` | ebenso |
 | `claude/quiz.test.cjs` | Prüfung, `node claude/quiz.test.cjs` nach jeder Änderung an den drei Dateien | wird nicht ausgeliefert |
 
@@ -118,7 +135,7 @@ Zurück-Taste: `lotusBack` findet den Dialog in `<reise-spiele>` und ruft `close
 
 `REISE_MODULE.test.FRAGEN` liefert jetzt die neuen Fragen im alten Format, dazu an Stelle 5 die id: `[Frage, richtig, falsch, falsch, Geschichte, id]`. In `duo-games.js` läuft also alles unverändert weiter. Die Reihenfolge ist auf beiden Handys gleich, solange beide dieselbe App-Version haben.
 
-**Bitte noch das Bild ergänzen**, das ist dem Nutzer wichtig. Vor dem Anzeigen einmal `await REISE_MODULE.quizLaden()`, dann in `quiz()` über die Frage:
+**Bilder sind seit Android 1.2 auch im Zwei-Handy-Spiel eingebunden.** Beim dynamischen Nachladen vor dem Anzeigen einmal `await REISE_MODULE.quizLaden()`, dann in `quiz()` über die Frage:
 
 ```js
 '<div class="bild">' + REISE_QUIZ_BILDER.html(REISE_QUIZ.frage(q[5]).b) + '</div>'
@@ -141,3 +158,13 @@ Wenn du auch die anderen Fragearten online anbieten willst:
 ## Datenschutz
 
 Keine Namen, Daten, Hotels, Flüge oder Links zur Buchung in diesem Repo. Alles Persönliche kommt über den Import auf das Gerät.
+
+## Sprachkurs, eigene Claude-Sitzung (19.12.)
+
+Wunsch des Nutzers: ein kleines Nachschlagwerk mit den wichtigsten Sätzen und dazu ein kurzer Kurs zum Spielen im Flieger. Kein Hauptpunkt, sondern eine Draufgabe. Erreichbar über „Sprache“ und unter „Mehr“ als „Sprachkurs für den Flug“.
+
+- `claude/sprachkurs.js` gehört dieser Sitzung: 19 zusätzliche Sätze je Land (`NEU`), Merkhilfen und Bausteine (`HILFEN`), Lektionen mit Situationen (`LEKTIONEN`) und die Oberfläche. In `claude/module.js` nur der Abschnitt `<reise-sprache>`.
+- **Der deutsche Satz ist der Schlüssel.** Wer in `phrases.js` oder `MEHR` einen deutschen Text ändert, muss ihn auch in `sprachkurs.js` ändern. `test.cjs` meldet sonst, welcher Satz fehlt. Geprüft wird auch, dass die Bausteine zusammen genau den Satz und die Aussprache ergeben.
+- `REISE_MODULE.sprache` stellt `saetze(land)`, `stimme(locale)`, `sprich(text, locale)` und `still()` bereit. In der APK läuft das über `startVoices`, `canSpeak` und `sayPhrase`, dort ist nichts zu ändern. Ohne passende Stimme fehlt nur der Knopf „Anhören“.
+- Der Lernstand liegt lokal unter `reise:claude:v1:kurs`. Er muss beim Koppeln zweier Handys nicht abgeglichen werden.
+- Die neuen Sätze in Khmer und Laotisch sind mit mehreren Sprachführern abgeglichen (Quellen in der App), aber nicht von Muttersprachlern geprüft.

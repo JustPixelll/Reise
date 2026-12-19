@@ -3,11 +3,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
+require('./claude/funfacts.test.cjs');
+require('./claude/quiz.test.cjs');
 const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
 const env={window:{}, setTimeout, Blob, DataView, ArrayBuffer, TextEncoder, TextDecoder, URL, crypto:crypto.webcrypto, addEventListener(){}, dispatchEvent(){}, Event:class {}, CustomEvent:class {}, HTMLElement:class {}, customElements:{get(){},define(){}}, console};
 env.window=env;
 vm.createContext(env);
-for (const file of ['guide.js','phrases.js','extras.js','safety.js','claude/module.js','claude/fotobuch.js'])vm.runInContext(read(file),env,{filename:file});
+for (const file of ['guide.js','phrases.js','extras.js','safety.js','claude/module.js','claude/fotobuch.js','claude/sprachkurs.js'])vm.runInContext(read(file),env,{filename:file});
 const ids=env.REISE_MODULE.orte;
 assert.equal(ids.length,7);
 for (const id of ids){
@@ -20,6 +22,33 @@ for (const c of ['vn','kh','la']){
  assert.ok(env.WORDS[c].phrases.length>=16);
  assert.ok(env.SAFETY[c].numbers.length>=3);
  assert.ok(env.SAFETY[c].numbers.every(n=>/^\+?\d+$/.test(n.tel)));
+}
+// Language course: every lesson sentence exists once per country, and the building blocks add up to it.
+{
+ const {lektionen,hilfen,saetze,test}=env.REISE_KURS,W=env.REISE_MODULE.sprache;
+ const plain=t=>t.toLowerCase().replace(/[\s.,!?…។/]/g,'');
+ for(const c of ['vn','kh','la']){
+  const all=W.saetze(c),keys=lektionen.flatMap(l=>l.saetze||[]);
+  assert.equal(new Set(all.map(p=>p.de)).size,all.length,'Doppelter Satz '+c);
+  assert.ok(all.every(p=>p.de&&p.local&&p.say&&p.group));
+  assert.equal(saetze[c].length,saetze.vn.length);
+  for(const de of keys){
+   const p=all.find(x=>x.de===de),h=hilfen[c][de];
+   assert.ok(p&&h&&h.t,c+' '+de);
+   if(h.b){
+    assert.equal(plain(h.b.map(b=>b[0]).join('')),plain(p.local),c+' '+de);
+    assert.equal(plain(h.b.map(b=>b[1]).join('')),plain(p.say),c+' '+de);
+   }
+  }
+  assert.ok(Object.keys(hilfen[c]).every(de=>keys.includes(de)));
+  for(const l of lektionen)for(let n=0;n<25;n++){
+   const plan=test.planLektion(c,l);
+   assert.ok(plan.length>=12&&plan.length<=24,c+' '+l.id+' '+plan.length);
+   for(const s of plan)if(s.pool&&s.art!=='bauen')assert.ok(test.anders(s.p,s.pool,2).length===2,c+' '+l.id+' '+s.art+' '+s.p.de);
+   assert.equal(plan.filter(s=>s.art==='lage').length,l.zahlen?1:Math.min(3,l.lagen.length));
+   assert.equal(plan.at(-1).art,'paare');
+  }
+ }
 }
 const {oaqStart,oaqZuege,oaqZug}=env.REISE_MODULE.test;
 for(let seed=0;seed<30;seed++){
@@ -104,6 +133,6 @@ async function testSeal(){
  await testSW('https://example.org/Reise/');
  await testSeal();
  await testFotopass();
- console.log('OK · Guide, phrases, SOS, photo pass, travel book, game scoring, offline manifest, navigation and gift round-trip.');
+ console.log('OK · Guide, phrases, language course, SOS, photo pass, travel book, game scoring, offline manifest, navigation and gift round-trip.');
 })().catch(err=>{console.error(err);process.exitCode=1});
 

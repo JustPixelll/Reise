@@ -14,7 +14,9 @@ Ein privater Geschenklink öffnet den Reiseplan auf dem Gerät. Manche Mobilbrow
 - Wetter, Sonnenzeiten und Regenwahrscheinlichkeit für den gewählten Ort, Euro-Umrechnung mit manueller Kursoption.
 - Sprachkarten, Packliste, SOS-Kontakte, Standortanzeige nach Freigabe und österreichische Reisehinweise.
 - Fotopass als Hauptfunktion: jeden Tag drei bis fünf Foto-Aufgaben, Stempel und goldene Siegel, eigene Fotos, Zitate und Notizen. Daraus entsteht ein Reisebuch zum Blättern und als PDF. Zwei Handys lassen sich über eine ZIP-Datei zusammenführen.
-- Vier Spiele für zwei.
+- Vier Spiele für zwei. Das Quizduell auf einem Handy bietet acht Fragearten. Die Online-Runden verwenden je zehn bebilderte Multiple-Choice-Fragen aus demselben Bestand.
+- Sprachkurs mit sieben kurzen Lektionen für jedes der drei Länder, Wiederholungen und Übungen zu zweit.
+- Fun Facts zum Durchwischen im Vollbild, mit Quellen, Merkliste und ruhiger Musik aus dem Gerät. Funktioniert ohne Netz.
 - Im Geschenkmodus zusätzlich Kalender, Tagesablauf, Taxi-Karten, Transfers, persönliche Briefe und ein Link zum Originalplan. Maßgeblich ist der Kalendertag in UTC+7. Alle Programmdaten bilden einen Planungsstand ab. Die App ruft keine Flugstatus- oder Buchungsänderungen ab.
 
 ## Lokal starten und prüfen
@@ -99,6 +101,8 @@ Die optionale Fotobuch-Schnittstelle unterstützt Kamerabilder über die Systemk
 Diese Erweiterung ist nur im persönlichen Android-Build aktiv. Die zusätzliche Option `--duo ../privat/duo.private.json` bindet eine außerhalb des Repositories gespeicherte JSON-Datei mit den Feldern url (HTTPS-Ursprung des Dienstes) und access (zufällige 32 Bytes in Base64url ohne Padding) ein. Für weitere Installationen muss die Freigabe mit dem eingerichteten Dienst übereinstimmen. Andere Hosts müssen auch in MainActivity.java und build.py zugelassen sein. Keine Zugangsdateien einchecken.
 
 ### Verbinden
+
+Für einen Probelauf mit einem einzelnen Handy unter „Zu zweit“ auf „Verbindung testen“ tippen. Dazu keinen Namen auswählen. Der Test prüft die Speicherung und den Schlüsselaustausch lokal sowie die Erreichbarkeit des Dienstes mit einer frischen, ungekoppelten Identität. Er belegt keinen Platz. Der Test ersetzt keine Übertragung mit einem zweiten Handy.
 
 Auf beiden Handys „Zu zweit“ öffnen und den eigenen Namen auswählen. Nur bei gleicher sechsstelliger Anzeige auf beiden Handys bestätigen. Die Anzeige dient zum Vergleichen vor Ort. Eine offene Kopplung verfällt nach 15 Minuten. Der Zugang in der APK allein genügt nach der Kopplung nicht zum Lesen eines Albums. Die Kopplung bleibt beim regulären APK-Update mit gleicher Signatur und Paket-ID bestehen.
 

@@ -35,3 +35,9 @@ Dienst und Kopplung sind umgesetzt. Claude, deine Quizfragen werden bereits aus 
 In der Android-Ausgabe gibt es `window.LotusDuo.setup()`, `window.LotusDuo.games()`, `window.LotusDuo.book()` und `window.LotusDuo.state()`. Die drei Aufrufe öffnen die Verbindung, Spiele oder das gemeinsame Album. Bei Bedarf diese Aufrufe optional per Button einbinden. Android erzeugt den verbindungsfähigen Build mit `--duo` und einer privaten Konfiguration. Online gehen nur das ausdrücklich verbundene Album und die gemeinsamen Spielzüge.
 
 Der Abgleich verwendet direkt REISE_FOTOBUCH.daten und das Event reise:fotobuch. Bitte diese Schnittstelle beibehalten. Es gibt nur einen Fotopass. Persönliche Tagebuchnotizen werden nicht übertragen. Der Adapter in duo-book.js kümmert sich um Bilder, Bildtexte, Zitate und Löschungen.
+
+## Android 1.2
+
+Sprachkurs und Fun Facts aus den jeweiligen Claude-Zweigen sind zusammen mit dem neuen Quizduell eingebunden. Für einen zuverlässigen Start ohne Netz werden die drei Quizdateien direkt geladen. Die gemeinsame Runde verwendet die neuen Fragen über REISE_QUIZ.einfach und die Abbildungen über REISE_QUIZ_BILDER.html. Unter „Zu zweit“ gibt es einen Einzeltest ohne Platzbelegung.
+
+Bitte bei weiteren Änderungen vom aktuellen main ausgehen und die neuen Module, die Reihenfolge der Skripte und beide Schnittstellen in claude/module.js erhalten. Bei einem neuen Build die Versionsnummer gegenüber der letzten verteilten APK erhöhen.

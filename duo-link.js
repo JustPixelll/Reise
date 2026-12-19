@@ -126,9 +126,10 @@
     return state();
   }
 
-  async function post(action, args = {}) {
+  async function post(action, args = {}, probeToken = null) {
     const cancel = new AbortController();
-    const timer = setTimeout(() => cancel.abort(), action === 'put' || action === 'get' ? 45000 : 15000);
+    const photo = (action === 'put' || action === 'get') && args.key?.startsWith('book.');
+    const timer = setTimeout(() => cancel.abort(), photo ? 180000 : 15000);
     try {
       let response, raw;
       try {
@@ -136,7 +137,7 @@
           method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error',
           referrerPolicy: 'no-referrer', signal: cancel.signal,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...args, access, token: session.token })
+          body: JSON.stringify({ ...args, access, token: probeToken || session.token })
         });
         raw = await response.text();
       } catch {
@@ -150,6 +151,8 @@
       valid(body && typeof body === 'object' && !Array.isArray(body), 'response');
       if (!response.ok) {
         if (response.status === 401 && body.error === 'unpaired') {
+          // A fresh test identity must have no access. Never assign or reset a real seat.
+          if (probeToken) return {available:true};
           await save(null);
           fail('unpaired');
         }
@@ -179,6 +182,34 @@
     }
   }
 
+  // Read-only service check. Two ephemeral identities exercise the actual key
+  // exchange and Android WebView's key storage. Neither sends a join request.
+  async function check() {
+    valid(!session?.room, 'occupied');
+    if (!navigator.onLine) fail('offline');
+    const [a,b] = await Promise.all([generate(0),generate(1)]);
+    const room = encode(bytes(24)), scratch = 'check:' + slot;
+    let restored;
+    try {
+      await storage('readwrite', st => st.put(a.privateKey, scratch));
+      restored = await storage('readonly', st => st.get(scratch));
+    } catch { fail('storage'); }
+    finally { await storage('readwrite', st => st.delete(scratch)); }
+    valid(restored && restored.type === 'private' && !restored.extractable, 'storage');
+    const [left,right] = await Promise.all([
+      material({...a,privateKey:restored,peer:b.pub,room}),
+      material({...b,peer:a.pub,room})
+    ]);
+    valid(left.code === right.code, 'mismatch');
+    const input=bytes(256), options={name:'AES-GCM',iv:bytes(12)};
+    const sealed=await crypto.subtle.encrypt(options,left.key,input);
+    const plain=new Uint8Array(await crypto.subtle.decrypt(options,right.key,sealed));
+    valid(input.every((v,i)=>plain[i]===v),'decrypt');
+    const answer=await post('status',{},a.token);
+    valid(answer.available===true,'response');
+    return {checked:true};
+  }
+
   async function join(role) {
     valid(role === 0 || role === 1);
     if (session?.room) {
@@ -188,7 +219,13 @@
     // Persist before the request so a timeout can retry the same device identity.
     if (!session) await save(await generate(role));
     else if (role !== session.role) await save({ ...session, role });
-    await accept(await post('join', { role, pub: session.pub }));
+    try {
+      await accept(await post('join', { role, pub: session.pub }));
+    } catch (e) {
+      // The first join might have succeeded even if its response was lost.
+      if (!['offline','response','unavailable'].includes(e.code) || !navigator.onLine) throw e;
+      try { await status(); } catch { throw e; }
+    }
   }
 
   async function status() {
@@ -285,7 +322,7 @@
   }
   window.addEventListener('offline', () => { online = false; notify(); });
   window.LotusDuo = {
-    ready, state,
+    ready, state, check: () => run(check),
     join: role => run(() => join(role)),
     status: () => run(status),
     confirm: () => { const snapshot = state(); return run(() => confirm(snapshot)); },

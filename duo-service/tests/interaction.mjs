@@ -150,6 +150,14 @@ try{
   }
   assert.equal(events.length,0);
   console.log('PASS home & Mehr mount once, app menus and no pre-consent traffic');
+  a.duo('check');
+  await until(()=>a.q('#sheet').textContent.includes('Test bestanden'),'single-phone test');
+  assert.equal(a.state().room,null);
+  assert.equal(db.prepare('SELECT count(*) n FROM rooms').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM devices').get().n,0);
+  assert.equal(countRecords(),0);
+  assert.deepEqual(events.map(x=>x[1]),['status']);
+  console.log('PASS single-device check creates no room and no devices');
   a.duo('join0');
   await until(()=>a.q('#sheet').textContent.includes('Warten auf Lina'),'first join');
   b.duo('join1');
@@ -188,6 +196,8 @@ try{
   b.move('join');
   await until(()=>b.btn('answer/1')&&!b.btn('answer/1').disabled,'joined');
   await until(()=>a.btn('answer/1'),'inviter sees reply');
+  for (const phone of [a,b]) assert(phone.game().querySelector('.quizPicture > *'));
+  assert.equal(a.game().querySelector('.question').textContent,b.game().querySelector('.question').textContent);
   a.move('answer/1');b.move('answer/3');
   await until(()=>a.btn('next')&&b.btn('next'),'concurrent answer reveal');
   assert(events.some(e=>e[1]==='put'&&e[2]===409));

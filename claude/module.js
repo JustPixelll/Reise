@@ -474,6 +474,7 @@
   const HIER = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '';
   let quizBereit = null;
   const ladeQuiz = () => {
+    if (window.REISE_QUIZ_BILDER && customElements.get('reise-quiz')) return Promise.resolve();
     if (!quizBereit) {
       quizBereit = (window.REISE_QUIZ ? [] : ['quiz-fragen.js']).concat('quiz-bilder.js', 'quiz.js').reduce((p, n) => p.then(() => new Promise((ok, nein) => {
         const s = document.createElement('script');
@@ -931,14 +932,50 @@
   const LAENDER = { vn: 'Vietnam', kh: 'Kambodscha', la: 'Laos' };
   const SCHRIFT = 'system-ui,-apple-system,"Khmer Sangam MN","Lao Sangam MN","Noto Sans Khmer","Noto Sans Lao","Segoe UI",Roboto,sans-serif';
 
+  /* Alle Sätze eines Landes: phrases.js, MEHR und die Ergänzungen aus claude/sprachkurs.js */
+  const saetze = land => {
+    const w = (window.WORDS || {})[land], kurs = window.REISE_KURS;
+    return (w ? w.phrases : []).map(p => p.de === 'Wie viel kostet das?' ? { ...p, group: 'Markt' } : p)
+      .concat(MEHR[land], kurs ? kurs.saetze[land] : []);
+  };
+
+  /* Sprachausgabe: in der Android-App über die Brücke, sonst über den Browser. Nur wenn es eine passende Stimme gibt. */
+  const stimmenLaden = () => {
+    if (window.LotusAndroid) window.LotusAndroid.startVoices();
+    else if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); } catch { /* keine Stimmen */ } }
+  };
+  const stimme = locale => {
+    if (!locale) return null;
+    if (window.LotusAndroid) return window.LotusAndroid.canSpeak(locale) ? { lang: locale } : null;
+    try { return speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(locale.slice(0, 2))) || null; } catch { return null; }
+  };
+  const sprich = (text, locale) => {
+    const v = stimme(locale);
+    if (!v) return false;
+    if (window.LotusAndroid) { window.LotusAndroid.sayPhrase(text, v.lang); return true; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = v; u.lang = v.lang; u.rate = .8;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    return true;
+  };
+  const still = () => { if (!window.LotusAndroid) { try { speechSynthesis.cancel(); } catch { /* nichts zu stoppen */ } } };
+  /* Für die Suche: Groß- und Kleinschreibung, Umlaute und Tonzeichen spielen keine Rolle */
+  const schlicht = t => String(t).toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'.,!?…]/g, '');
+
   class Sprache extends Basis {
-    static observedAttributes = ['land'];
+    static observedAttributes = ['land', 'ansicht'];
     static stil = `
       .buehne{max-width:620px;margin:0 auto;padding:0 0 12px}
       .laender{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--kohle)}
       .laender button{min-height:52px;text-align:center;font:400 18px/1.2 var(--titel);color:var(--leise);border-radius:8px 8px 0 0}
       .laender button[aria-selected=true]{background:var(--kohle);color:#fff}
-      .gruppen{display:flex;gap:0 8px;flex-wrap:wrap;justify-content:space-between;margin:10px 0 6px;font-size:16px}
+      .modus{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:14px;padding:4px;border-radius:8px;background:#ece7db}
+      .modus button{min-height:46px;border-radius:6px;text-align:center;font-weight:600;color:var(--leise)}
+      .modus button[aria-selected=true]{background:#fff;color:var(--petrol);box-shadow:0 1px 3px #241f1b26}
+      .suche{display:block;width:100%;min-height:50px;margin-top:14px;padding:10px 16px;border:1.5px solid #cfc8b9;border-radius:6px;background:#fff;color:inherit;font:inherit;-webkit-appearance:none;appearance:none}
+      .suche::placeholder{color:var(--leise);opacity:1}
+      .suche:focus-visible{outline-offset:0}.liste{margin-top:12px}.nix{padding:18px 0}
+      .gruppen{display:flex;gap:0 14px;flex-wrap:wrap;margin:10px 0 6px;font-size:16px}
       .gruppen button{min-height:44px;color:var(--leise);border-bottom:3px solid transparent}
       .gruppen button[aria-pressed=true]{color:var(--kohle);font-weight:600;border-color:var(--rot)}
       .satz li+li{border-top:1px solid var(--linie)}
@@ -970,55 +1007,48 @@
       const a = this.getAttribute('land');
       return this._land || (LAENDER[a] ? a : store.get('land', 'vn'));
     }
-    attributeChangedCallback() { this._land = null; if (this.isConnected) this.zeige(); }
-
-    connectedCallback() {
-      super.connectedCallback();
-      if (window.LotusAndroid) window.LotusAndroid.startVoices();
-      else if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); } catch { /* keine Stimmen */ } }
-    }
-
-    stimme(locale) {
-      if (window.LotusAndroid) return window.LotusAndroid.canSpeak(locale) ? { lang: locale } : null;
-      try { return speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(locale.slice(0, 2))); } catch { return null; }
-    }
-
-    saetze(land) {
-      const w = (window.WORDS || {})[land];
-      return (w ? w.phrases : []).concat(MEHR[land]);
-    }
+    get lernen() { return !!customElements.get('reise-kurs') && (this._ansicht || this.getAttribute('ansicht')) === 'kurs'; }
+    attributeChangedCallback(name) { if (name === 'land') this._land = null; else this._ansicht = null; if (this.isConnected) this.zeige(); }
+    connectedCallback() { super.connectedCallback(); stimmenLaden(); }
 
     zeige() {
-      const land = this.land, w = (window.WORDS || {})[land] || {};
-      const adressen = (privat().adressen || []).filter(a => a.land === land);
-      const alle = this.saetze(land);
-      const gruppen = ['Alltag', 'Essen', 'Unterwegs', 'Nettes', 'Hilfe', 'Zahlen'].filter(g => g === 'Zahlen' || alle.some(p => p.group === g));
-      const g = gruppen.includes(this._gruppe) ? this._gruppe : gruppen[0];
-      const liste = alle.filter(p => p.group === g);
-      const zeile = (p, i) => '<li><button data-s="' + i + '"><span class="de">' + esc(p.de) + '</span><span class="lokal" lang="' + (w.locale || '').slice(0, 2) + '">' + esc(p.local) + '</span>' + (p.say ? '<span class="laut">' + esc(p.say) + '</span>' : '') + '</button></li>';
-      const karten = g === 'Unterwegs' ? adressen.map(a => ({ de: 'Bringen Sie uns bitte hierher: ' + a.name, local: a.lokal || a.adresse, say: a.lokal ? a.adresse : '' })).concat(liste) : liste;
-      this.male('<div class="laender" role="tablist">' + Object.entries(LAENDER).map(([k, v]) => '<button role="tab" aria-selected="' + (k === land) + '" data-l="' + k + '">' + v + '</button>').join('') + '</div>' +
-        '<div class="gruppen">' + gruppen.map(x => '<button aria-pressed="' + (x === g) + '" data-g="' + x + '">' + x + '</button>').join('') + '</div>' +
-        (g === 'Zahlen'
-          ? '<ul class="zahlen">' + ZAHLEN[land].map((z, i) => '<li><b>' + (i < 10 ? i + 1 : i === 10 ? 100 : '1000') + '</b><span><strong>' + (z.z ? z.z + '&ensp;' : '') + z.w + '</strong><span>' + z.s + '</span></span></li>').join('') + '</ul>'
-          : '<p class="leise">Antippen, dann groß herzeigen' + (w.locale && this.stimme(w.locale) ? ' oder vorsprechen lassen' : '') + '.</p><ul class="satz">' + karten.map(zeile).join('') + '</ul>') +
-        (w.etiquette ? '<section class="sitte"><h3>So macht ihr eine gute Figur</h3><ul>' + w.etiquette.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></section>' : '') +
-        (w.sources ? '<details><summary>Quellen</summary><ul>' + w.sources.map(q => '<li><a href="' + esc(q.url) + '" target="_blank" rel="noopener noreferrer">' + esc(q.title) + '</a></li>').join('') + '</ul></details>' : ''));
+      const land = this.land, w = (window.WORDS || {})[land] || {}, lernen = this.lernen;
+      this.male('<div class="laender" role="tablist" aria-label="Land">' + Object.entries(LAENDER).map(([k, v]) => '<button role="tab" aria-selected="' + (k === land) + '" data-l="' + k + '">' + v + '</button>').join('') + '</div>' +
+        (customElements.get('reise-kurs') ? '<div class="modus" role="tablist" aria-label="Ansicht"><button role="tab" aria-selected="' + !lernen + '" data-m="liste">Nachschlagen</button><button role="tab" aria-selected="' + lernen + '" data-m="kurs">Lernen</button></div>' : '') +
+        /* Der Kurs liegt als normales Kind in der App. So findet die Zurück-Taste von Android auch seine Fenster. */
+        (lernen ? '<slot></slot>' : '<input class="suche" type="search" aria-label="Satz suchen" placeholder="Suchen, zum Beispiel Rechnung" autocomplete="off" value="' + esc(this._suche || '') + '"><div class="liste"></div>' +
+          (w.etiquette ? '<section class="sitte"><h3>So macht ihr eine gute Figur</h3><ul>' + w.etiquette.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></section>' : '') +
+          (w.sources ? '<details><summary>Quellen</summary><ul>' + w.sources.concat(((window.REISE_KURS || {}).quellen || {})[land]?.map(([title, url]) => ({ title, url })) || []).map(q => '<li><a href="' + esc(q.url) + '" target="_blank" rel="noopener noreferrer">' + esc(q.title) + '</a></li>').join('') + '</ul></details>' : '')));
       this.beiKlick('[data-l]', el => { this._land = el.dataset.l; store.set('land', this._land); this.zeige(); });
-      this.beiKlick('[data-g]', el => { this._gruppe = el.dataset.g; this.zeige(); });
+      this.beiKlick('[data-m]', el => { this._ansicht = el.dataset.m; this.zeige(); });
+      const kurs = this.querySelector('reise-kurs');
+      if (!lernen) { kurs?.remove(); this.zeigeListe(); this.$('.suche').addEventListener('input', e => { this._suche = e.target.value; this.zeigeListe(); }); }
+      else if (kurs) kurs.setAttribute('land', land);
+      else { const k = document.createElement('reise-kurs'); k.setAttribute('land', land); this.append(k); }
+    }
+
+    zeigeListe() {
+      const land = this.land, w = (window.WORDS || {})[land] || {}, lang = (w.locale || '').slice(0, 2);
+      const alle = saetze(land), suche = schlicht(this._suche || '').trim();
+      const gruppen = ['Alltag', 'Essen', 'Markt', 'Unterwegs', 'Nettes', 'Hilfe', 'Zahlen'].filter(g => g === 'Zahlen' || alle.some(p => p.group === g));
+      const g = gruppen.includes(this._gruppe) ? this._gruppe : gruppen[0];
+      const taxi = (privat().adressen || []).filter(a => a.land === land).map(a => ({ de: 'Bringen Sie uns bitte hierher: ' + a.name, local: a.lokal || a.adresse, say: a.lokal ? a.adresse : '', group: 'Unterwegs' }));
+      const karten = suche ? taxi.concat(alle).filter(p => schlicht(p.de + ' ' + p.local + ' ' + p.say).includes(suche)) : (g === 'Unterwegs' ? taxi : []).concat(alle.filter(p => p.group === g));
+      const zeile = (p, i) => '<li><button data-s="' + i + '"><span class="de">' + esc(p.de) + '</span><span class="lokal" lang="' + lang + '">' + esc(p.local) + '</span>' + (p.say ? '<span class="laut">' + esc(p.say) + '</span>' : '') + '</button></li>';
+      this.$('.liste').innerHTML = (suche ? '' : '<div class="gruppen">' + gruppen.map(x => '<button aria-pressed="' + (x === g) + '" data-g="' + x + '">' + x + '</button>').join('') + '</div>') +
+        (!suche && g === 'Zahlen'
+          ? '<ul class="zahlen">' + ZAHLEN[land].map((z, i) => '<li><b>' + (i < 10 ? i + 1 : i === 10 ? 100 : '1000') + '</b><span><strong>' + (z.z ? z.z + '&ensp;' : '') + z.w + '</strong><span>' + z.s + '</span></span></li>').join('') + '</ul>'
+          : karten.length ? '<p class="leise">Antippen, dann groß herzeigen' + (stimme(w.locale) ? ' oder vorsprechen lassen' : '') + '.</p><ul class="satz">' + karten.map(zeile).join('') + '</ul>'
+            : '<p class="leise nix">Dazu gibt es hier noch keinen Satz. Versucht ein einzelnes Wort wie Wasser, links oder Arzt.</p>');
+      this.beiKlick('[data-g]', el => { this._gruppe = el.dataset.g; this.zeigeListe(); });
       this.beiKlick('[data-s]', el => this.zeigeKarte(karten[+el.dataset.s], w.locale));
     }
 
     zeigeKarte(p, locale) {
-      const v = locale && p.say && this.stimme(locale);
+      const v = p.say && stimme(locale);
       const d = this.dialog('<div class="inhalt"><p class="lokal" lang="' + (locale || '').slice(0, 2) + '">' + esc(p.local) + '</p>' + (p.say ? '<p class="laut">' + esc(p.say) + '</p>' : '') + '<p class="de">' + esc(p.de) + '</p>' + (p.allergie ? '<p class="warn">Bei Allergien immer auch die Reiseleitung nachfragen lassen.</p>' : '') + '</div><div class="tasten">' + (v ? '<button data-v>Vorsprechen</button>' : '') + '<button data-um>Umdrehen</button><button data-zu>Schließen</button></div>', 'zeig');
       d.querySelector('[data-um]').addEventListener('click', () => d.classList.toggle('um'));
-      d.querySelector('[data-v]')?.addEventListener('click', () => {
-        if (window.LotusAndroid) return window.LotusAndroid.sayPhrase(p.local, v.lang);
-        const u = new SpeechSynthesisUtterance(p.local);
-        u.voice = v; u.lang = v.lang; u.rate = .8;
-        speechSynthesis.cancel(); speechSynthesis.speak(u);
-      });
+      d.querySelector('[data-v]')?.addEventListener('click', () => sprich(p.local, locale));
     }
   }
 
@@ -1122,4 +1152,6 @@
   window.REISE_MODULE = { version: 3, intern: { Basis, BASIS, ORTE, MOTIVE, INK, ZURUECK, store, esc, mische, ruhig, warte, tagHeute, datumLang, datumKurz, privat, namen, hatNamen, bild, bildSvg, stempel }, orte: ORTE.map(o => o.id), motiv: bildSvg, quizLaden: ladeQuiz,
     /* FRAGEN: einfache Auswahlfragen aus dem Quizduell, gleiches Format wie früher, dazu an Stelle 5 die id */
     test: { oaqStart, oaqZug, oaqZuege, oaqDenke, FRAGEN, KARTEN, MOTIVE } };
+  /* Sprachführer und Kurs teilen sich Sätze und Stimme, siehe claude/sprachkurs.js */
+  window.REISE_MODULE.sprache = { mische, SCHRIFT, LAENDER, ZAHLEN, saetze, stimme, sprich, still, stimmenLaden };
 })();

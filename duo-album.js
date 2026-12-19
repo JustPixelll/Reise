@@ -61,7 +61,7 @@
      const result=await link.get(key);
      const rec=result.value;
      if(!rec||rec.v!==1||typeof rec.id!=='string'||rec.id.length>256||
-        await keyOf(room,rec.id)!==key||!Object.hasOwn(rec,'value'))failed('invalid');
+        await keyOf(room,rec.id)!==key||!Object.prototype.hasOwnProperty.call(rec,'value'))failed('invalid');
      const {id,value}=rec;
      const localEdit=writes.get(key);
      same(room);
