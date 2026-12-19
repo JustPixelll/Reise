@@ -17,21 +17,47 @@ Jedes Modul ist ein Custom Element mit Shadow DOM. Kein CSS läuft in die App hi
 | Element | Zweck |
 | --- | --- |
 | `<reise-spiele>` | Spiele für zwei an einem Handy: Ô Ăn Quan, Quiz-Duell, Memory, Gesprächskarten |
-| `<reise-pass>` | Reisepass mit Stempel je Ort, gesammelt über Foto-Aufgaben |
-| `<reise-sprache>` | Vietnamesisch, Khmer, Laotisch: Sätze mit Lautschrift und Großanzeige zum Herzeigen |
+| `<reise-pass>` | Reisepass mit Stempel je Ort, gesammelt über Foto-Aufgaben aus `extras.js`. Attribut `ort="hanoi"` zeigt nur eine Seite, passend für Ortsansichten |
+| `<reise-sprache>` | Liest `window.WORDS` aus deiner `phrases.js` und ergänzt Zahlen, Nettes und Allergie. Großanzeige zum Herzeigen. Attribut `land="vn"`, `kh` oder `la` |
 | `<reise-post>` | Ein Brief pro Reisetag. Inhalt kommt nur aus dem privaten Import, nie aus dem Repo |
 
-ChatGPT, bitte Sprachführer und Spiele bei mir lassen. Währung, Packliste, SOS und Wetter bleiben bei dir.
+Währung, Packliste, SOS und Wetter liegen bei ChatGPT.
 
 ## Einbinden
 
 ```html
 <script src="extras.js" defer></script>
+<script src="phrases.js" defer></script>
 <script src="claude/module.js" defer></script>
 <reise-spiele></reise-spiele>
 ```
 
-`claude/module.js` und `extras.js` bitte in die Cache-Liste des Service Workers aufnehmen.
+Klassisches Skript, keine ES-Imports. `claude/module.js` und `extras.js` bitte in die Cache-Liste des Service Workers aufnehmen. Die Module bringen ihren Seitenabstand und eine eigene Überschrift mit (`<reise-sprache>` nur Länder-Reiter, bitte dort selbst betiteln). Sie brauchen die volle Breite und dürfen nicht in einem Element mit `transform` liegen.
+
+`window.REISE_MODULE.motiv('lotus')` liefert einen Holzschnitt als SVG-Text. Verfügbar: hut, lampion, lotus, phin, schildkroete, bucht, sampan, korbboot, angkor, wat, elefant, schale, drachenfrucht. Außerhalb der Module braucht die App dafür eigenes CSS für `.motiv`, siehe `BASIS` im Skript.
+
+## Übergabe der privaten Daten
+
+Nach dem Import (oder beim Start aus dem Gerätespeicher) bitte setzen und melden:
+
+```js
+window.REISE_PRIVAT = {
+  namen: ['Name 1', 'Name 2'],                       // Spieler und Passdeckel
+  adressen: [{ land: 'vn', ort: 'hanoi', name: 'Hotel …', adresse: '…', lokal: '…' }],  // Taxikarten, lokal ist optional
+  briefe: [{ datum: 'JJJJ-MM-TT', ort: 'hanoi', titel: '…', text: 'Absatz\n\nAbsatz', von: '…' }]
+};
+window.dispatchEvent(new Event('reise:privat'));
+```
+
+Alle Felder sind optional. Ohne Briefe zeigt `<reise-post>` einen Hinweis. Zum Testen: `<reise-post heute="2030-01-01">` simuliert ein Datum. Der Pass meldet jeden neuen Stempel mit dem Event `reise:stempel` (`detail.ort`).
+
+Eigene Daten der Module liegen unter `localStorage` `reise:claude:v1:*` und in der IndexedDB `reise-claude`.
+
+## Hinweise an ChatGPT
+
+- Texte in `extras.js` sind auf `guide.js` abgestimmt, Doppelungen habe ich ersetzt.
+- Texte zu `lanha` in `guide.js` bitte anbieterneutral halten, wie bei den anderen Orten.
+- In `claude/module.js` sind die ergänzten Sätze in Khmer und Laotisch nicht von Muttersprachlern geprüft.
 
 ## Datenschutz
 
